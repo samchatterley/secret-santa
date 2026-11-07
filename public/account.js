@@ -2,7 +2,7 @@
 import { t, h, api, errorText, initPage, onLangChange, getMe, loginUrl, copyField } from "./app.js";
 
 const app = document.getElementById("app");
-const state = { user: null, busy: false, pwError: null, pwDone: false, codeError: null, recoveryCode: null };
+const state = { user: null, busy: false, pwError: null, pwDone: false, codeError: null, recoveryCode: null, confirmDelete: false, deleteError: null };
 
 function set(patch) {
   Object.assign(state, patch);
@@ -38,6 +38,17 @@ async function newCode(e) {
     set({ busy: false, recoveryCode });
   } catch (err) {
     set({ busy: false, codeError: err });
+  }
+}
+
+async function deleteAccount(e) {
+  e.preventDefault();
+  set({ busy: true, deleteError: null });
+  try {
+    await api("auth/delete", { method: "POST", body: { current: e.target.current3.value } });
+    location.replace("/");
+  } catch (err) {
+    set({ busy: false, deleteError: err });
   }
 }
 
@@ -83,6 +94,21 @@ function render() {
     ),
 
     h("button", { type: "button", class: "btn secondary block", onclick: signOut }, t("account.signOut")),
+
+    h("section", { class: "card danger-zone", style: "margin-top:32px" },
+      h("h2", {}, t("account.deleteHeading")),
+      h("p", { class: "hint" }, t("account.deleteHint")),
+      state.confirmDelete
+        ? h("form", { onsubmit: deleteAccount },
+            input("current3", t("account.currentPassword"), "current-password"),
+            errorBox(state.deleteError),
+            h("div", { class: "row btn-row" },
+              h("button", { type: "submit", class: "btn danger", disabled: state.busy }, t("account.confirmDelete")),
+              h("button", { type: "button", class: "btn link", onclick: () => set({ confirmDelete: false, deleteError: null }) }, t("cancel")),
+            ),
+          )
+        : h("button", { type: "button", class: "btn secondary", onclick: () => set({ confirmDelete: true }) }, t("account.delete")),
+    ),
   );
 }
 

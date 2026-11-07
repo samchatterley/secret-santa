@@ -1,6 +1,11 @@
 import {
-  t, h, api, errorText, initPage, onLangChange, copyField, local, ApiError, CURRENCIES, currencyName, getMe, loginUrl,
+  t, h, api, errorText, initPage, onLangChange, copyField, local, ApiError, CURRENCIES, currencyName, getMe, loginUrl, shareBox,
 } from "./app.js";
+
+// /new?edit=<id> edits an existing Secret Santa instead of creating one.
+const editId = new URLSearchParams(location.search).get("edit");
+let editName = "";
+let pendingRedraw = null; // { added, removed } while the organiser confirms a redraw
 
 const $ = (id) => document.getElementById(id);
 const peopleEl = $("people");
@@ -12,8 +17,8 @@ const people = [];
 const rules = []; // { key, a, b } where a/b are person keys (or "")
 let created = null;
 
-function addPerson(focus = false) {
-  people.push({ key: ++seq, name: "" });
+function addPerson(focus = false, person = { id: null, name: "" }) {
+  people.push({ key: ++seq, ...person });
   renderPeople();
   if (focus) peopleEl.querySelector(".row:last-child input").focus();
 }
@@ -119,9 +124,10 @@ async function submit(e) {
     currency: $("currency").value,
     date: $("date").value,
     message: $("message").value,
-    participants: filled.map((p) => p.name.trim()),
+    participants: filled.map((p) => (p.id ? { id: p.id, name: p.name.trim() } : p.name.trim())),
     exclusions: activeRules.map((r) => [index.get(r.a), index.get(r.b)]),
   };
+  if (editId) return saveEdit(body, false);
 
   const btn = $("submit");
   btn.disabled = true;
@@ -140,6 +146,81 @@ async function submit(e) {
   }
 }
 
+let lastEditBody = null;
+async function saveEdit(body, confirmRedraw) {
+  lastEditBody = body;
+  const btn = $("submit");
+  btn.disabled = true;
+  btn.textContent = t("edit.saving");
+  try {
+    const res = await api(`events/${editId}/admin/edit`, { method: "POST", body: { ...body, confirmRedraw } });
+    location.assign(`/e/${editId}/admin?saved=${res.redrawn ? "redrawn" : "1"}`);
+  } catch (err) {
+    if (err.code === "sign_in_required") return location.assign(loginUrl());
+    if (err.code === "redraw_required") {
+      pendingRedraw = { added: err.data.added ?? [], removed: err.data.removed ?? [] };
+      renderRedrawConfirm();
+    } else {
+      showError(err instanceof ApiError ? errorText(err) : t("error.generic"));
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t("edit.save");
+  }
+}
+
+function renderRedrawConfirm() {
+  let box = $("redraw-confirm");
+  if (!pendingRedraw) return box?.remove();
+  if (!box) {
+    box = h("div", { id: "redraw-confirm", class: "confirm-box", role: "alertdialog" });
+    $("submit").before(box);
+  }
+  const { added, removed } = pendingRedraw;
+  box.replaceChildren(...[
+    h("h3", {}, t("edit.redrawTitle")),
+    added.length ? h("p", {}, t("edit.redrawAdded", { names: added.join(", ") })) : null,
+    removed.length ? h("p", {}, t("edit.redrawRemoved", { names: removed.join(", ") })) : null,
+    !added.length && !removed.length ? h("p", {}, t("edit.redrawRules")) : null,
+    h("p", { class: "hint" }, t("edit.redrawHint")),
+    h("div", { class: "row btn-row" },
+      h("button", { type: "button", class: "btn danger", onclick: () => saveEdit(lastEditBody, true) }, t("edit.confirm")),
+      h("button", { type: "button", class: "btn link", onclick: () => { pendingRedraw = null; renderRedrawConfirm(); } }, t("cancel")),
+    ),
+  ].filter(Boolean));
+  box.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+async function loadEdit() {
+  const d = await api(`events/${editId}/admin`);
+  editName = d.name;
+  $("name").value = d.name;
+  $("budget").value = d.budget ?? "";
+  $("currency").value = d.currency;
+  $("date").value = d.date ?? "";
+  $("message").value = d.message ?? "";
+  people.length = 0;
+  const keyOf = new Map();
+  for (const p of d.participants) {
+    addPerson(false, { id: p.id, name: p.name });
+    keyOf.set(p.id, seq);
+  }
+  rules.length = 0;
+  for (const [a, b] of d.exclusions ?? []) rules.push({ key: ++seq, a: keyOf.get(a), b: keyOf.get(b) });
+  renderPeople();
+  renderEditLabels();
+}
+
+function renderEditLabels() {
+  if (!editId) return;
+  const heading = document.querySelector("#setup h1");
+  heading.removeAttribute("data-i18n");
+  heading.textContent = t("edit.heading", { name: editName });
+  $("submit").removeAttribute("data-i18n");
+  $("submit").textContent = t("edit.save");
+  document.querySelector('#setup a[href="/"]')?.setAttribute("href", `/e/${editId}/admin`);
+}
+
 function renderDone() {
   if (!created) return;
   $("setup").hidden = true;
@@ -150,7 +231,7 @@ function renderDone() {
     h("p", { class: "lede" }, created.name),
     h("section", { class: "card" },
       h("h2", {}, t("created.share")),
-      copyField(created.shareUrl),
+      shareBox(created.shareUrl, t("share.invite", { name: created.name, url: created.shareUrl })),
       h("p", { class: "hint" }, t("created.shareHint")),
     ),
     h("section", { class: "card" },
@@ -178,9 +259,17 @@ function renderCurrencies() {
 initPage();
 renderCurrencies();
 $("currency").addEventListener("change", (e) => local.set("ss:currency", e.target.value));
-for (let i = 0; i < 3; i++) addPerson();
-getMe().then(({ user }) => {
+if (!editId) for (let i = 0; i < 3; i++) addPerson();
+getMe().then(async ({ user }) => {
   if (!user) return location.replace(loginUrl());
+  if (editId) {
+    try {
+      await loadEdit();
+    } catch (err) {
+      $("setup").hidden = false;
+      return showError(errorText(err));
+    }
+  }
   if (!created) $("setup").hidden = false;
 });
 $("add-person").addEventListener("click", () => addPerson(true));
@@ -193,5 +282,7 @@ onLangChange(() => {
   renderCurrencies();
   renderPeople();
   renderDone();
+  renderEditLabels();
+  renderRedrawConfirm();
   if (!errorEl.hidden) errorEl.hidden = true;
 });

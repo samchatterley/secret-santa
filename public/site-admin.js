@@ -1,8 +1,8 @@
 // Site admin: every Secret Santa and every account on the site.
-import { t, h, api, errorText, initPage, onLangChange, formatDate, getMe, loginUrl, metaChips } from "./app.js";
+import { t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, getMe, loginUrl, metaChips } from "./app.js";
 
 const app = document.getElementById("app");
-const state = { data: null, error: null, filter: "" };
+const state = { data: null, error: null, filter: "", notice: null };
 
 function set(patch) {
   Object.assign(state, patch);
@@ -41,6 +41,47 @@ function userRow(u) {
   );
 }
 
+async function downloadBackup() {
+  const res = await fetch("/api/site-admin/export");
+  if (!res.ok) return set({ error: new ApiError("generic") });
+  const blob = await res.blob();
+  const a = h("a", { href: URL.createObjectURL(blob), download: `secret-santa-backup-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+
+async function restoreBackup(file) {
+  try {
+    const body = JSON.parse(await file.text());
+    const { restored } = await api("site-admin/import", { method: "POST", body });
+    set({ notice: t("siteAdmin.restored", { n: restored }), data: await api("site-admin"), error: null });
+  } catch (err) {
+    set({ error: err instanceof ApiError ? err : new ApiError("invalid_backup") });
+  }
+}
+
+function backupCard() {
+  const fileInput = h("input", {
+    type: "file",
+    accept: "application/json,.json",
+    class: "sr-only",
+    id: "restore-file",
+    onchange: (e) => e.target.files[0] && restoreBackup(e.target.files[0]),
+  });
+  return h("section", { class: "card" },
+    h("h2", {}, t("siteAdmin.backupHeading")),
+    h("p", { class: "hint" }, t("siteAdmin.backupHint")),
+    state.notice ? h("div", { class: "notice", role: "status" }, state.notice) : null,
+    h("div", { class: "row btn-row" },
+      h("button", { type: "button", class: "btn secondary", onclick: downloadBackup }, t("siteAdmin.download")),
+      fileInput,
+      h("label", { for: "restore-file", class: "btn link" }, t("siteAdmin.restore")),
+    ),
+    h("p", { class: "hint", style: "margin-top:10px" }, t("siteAdmin.restoreHint")),
+  );
+}
+
 function render() {
   const back = h("p", {}, h("a", { class: "btn link", href: "/" }, t("nav.dashboard")));
   if (state.error) return app.replaceChildren(back, h("div", { class: "error", role: "alert" }, errorText(state.error)));
@@ -75,6 +116,7 @@ function render() {
       h("h2", {}, t("siteAdmin.users", { n: users.length })),
       users.length ? h("ul", { class: "admin-list" }, users.map(userRow)) : h("p", { class: "hint" }, t("siteAdmin.none")),
     ),
+    backupCard(),
   );
 }
 

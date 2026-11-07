@@ -400,3 +400,173 @@ test("opening the present is remembered until a redraw", async () => {
   await organiser("POST", `events/${id}/admin/redraw`, {});
   assert.equal((await ben("POST", `events/${id}/reveal`, { pid })).body.opened, false);
 });
+
+// ---------- editing, next year, bought, messages, deletion, limits, backups ----------
+
+test("editing details doesn't redraw; changing people needs confirmation", async () => {
+  const { browser, organiser, id, people } = await setup({ ...newEvent, exclusions: [] });
+  const guest = browser();
+  await guest("POST", `events/${id}/claim`, { pid: people[0].id, pin: "1234" });
+  const before = (await guest("POST", `events/${id}/reveal`, { pid: people[0].id, pin: "1234" })).body.receiver;
+
+  const keep = people.map((p) => ({ id: p.id, name: p.name }));
+  keep[3].name = "Dario M."; // rename only
+  const edited = await organiser("POST", `events/${id}/admin/edit`, { name: "Xmas", budget: 80, currency: "EUR", date: "2026-12-25", message: "Hi", participants: keep, exclusions: [] });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.body.redrawn, false);
+  const ev = (await guest("GET", `events/${id}`)).body;
+  assert.deepEqual([ev.name, ev.budget, ev.currency, ev.date, ev.participants[3].name], ["Xmas", 80, "EUR", "2026-12-25", "Dario M."]);
+  assert.equal((await guest("POST", `events/${id}/reveal`, { pid: people[0].id, pin: "1234" })).body.receiver.replace(" M.", ""), before.replace(" M.", ""));
+
+  // Add Eve, remove Ben: needs confirmation, then redraws and drops Ben's data.
+  const changed = [...keep.filter((p) => p.name !== "Ben"), { name: "Eve" }];
+  const ask = await organiser("POST", `events/${id}/admin/edit`, { name: "Xmas", participants: changed, exclusions: [] });
+  assert.equal(ask.status, 409);
+  assert.deepEqual([ask.body.added, ask.body.removed], [["Eve"], ["Ben"]]);
+  await new Promise((r) => setTimeout(r, 5)); // so the redraw is later than Anna's last look
+  const done = await organiser("POST", `events/${id}/admin/edit`, { name: "Xmas", participants: changed, exclusions: [], confirmRedraw: true });
+  assert.equal(done.body.redrawn, true);
+  const after = (await guest("GET", `events/${id}`)).body.participants.map((p) => p.name);
+  assert.deepEqual(after, ["Anna", "Clara", "Dario M.", "Eve"]);
+  assert.equal((await organiser("GET", `events/${id}/admin`)).body.participants[0].stale, true);
+
+  // Changing rules alone also needs a redraw; only the organiser can edit.
+  const rules = await organiser("POST", `events/${id}/admin/edit`, { name: "Xmas", participants: changed, exclusions: [[0, 1]] });
+  assert.equal(rules.body.error, "redraw_required");
+  assert.equal((await browser()("POST", `events/${id}/admin/edit`, { name: "x", participants: changed })).status, 401);
+});
+
+test("copy for next year bumps the year and avoids last year's pairs", async () => {
+  const { organiser, id } = await setup({ ...newEvent, name: "Christmas 2026", participants: ["A", "B", "C", "D", "E"], exclusions: [] });
+  const original = await organiser("GET", `events/${id}/admin`);
+  const { id: copyId } = (await organiser("POST", `events/${id}/admin/copy`, {})).body;
+  const copy = (await organiser("GET", `events/${copyId}/admin`)).body;
+  assert.equal(copy.name, "Christmas 2027");
+  assert.equal(copy.date, "2027-12-24");
+  assert.equal(copy.avoidsLastYear, true);
+  assert.deepEqual(copy.participants.map((p) => p.name), original.body.participants.map((p) => p.name));
+  assert.equal((await organiser("GET", "me")).body.events.length, 2);
+
+  // Check pairs via the API as each person (guests with PINs).
+  const pairs = async (eventId, people) => {
+    const out = {};
+    for (const p of people) {
+      const c = (await organiser("POST", `events/${eventId}/claim`, { pid: p.id, pin: "1234" })).body;
+      out[c.you] = c.receiver;
+    }
+    return out;
+  };
+  const last = await pairs(id, original.body.participants);
+  const next = await pairs(copyId, copy.participants);
+  for (const giver of Object.keys(last)) assert.notEqual(next[giver], last[giver], `${giver} drew the same person`);
+});
+
+test("bought tick box is private and resets on redraw", async () => {
+  const { browser, organiser, id, people } = await setup();
+  const ben = browser();
+  await ben.signup("Ben");
+  const pid = people[1].id;
+  assert.equal((await ben("POST", `events/${id}/claim`, { pid })).body.bought, false);
+  await ben("POST", `events/${id}/bought`, { pid, bought: true });
+  assert.equal((await ben("POST", `events/${id}/reveal`, { pid })).body.bought, true);
+  assert.equal((await ben("GET", "me")).body.events[0].bought, true);
+  assert.equal(JSON.stringify((await organiser("GET", `events/${id}/admin`)).body).includes("bought"), false);
+  await new Promise((r) => setTimeout(r, 5));
+  await organiser("POST", `events/${id}/admin/redraw`, {});
+  assert.equal((await ben("POST", `events/${id}/reveal`, { pid })).body.bought, false);
+});
+
+test("anonymous messages between Santa and recipient", async () => {
+  const { browser, organiser, id, people } = await setup({ ...newEvent, exclusions: [] });
+  const b = {};
+  const r = {};
+  for (const p of people) {
+    b[p.id] = browser();
+    r[p.id] = (await b[p.id]("POST", `events/${id}/claim`, { pid: p.id, pin: "1234" })).body;
+  }
+  const santa = people[0];
+  const recipient = people.find((p) => p.name === r[santa.id].receiver);
+  const msg = (pid, to, text) => b[pid]("POST", `events/${id}/message`, { pid, pin: "1234", to, text });
+
+  assert.equal((await msg(santa.id, "recipient", "")).body.error, "invalid_message");
+  assert.equal((await msg(santa.id, "recipient", "x".repeat(501))).body.error, "message_too_long");
+  await msg(santa.id, "recipient", "What size are you?");
+  await msg(recipient.id, "santa", "Medium!");
+
+  const santaView = (await b[santa.id]("POST", `events/${id}/reveal`, { pid: santa.id, pin: "1234" })).body;
+  assert.deepEqual(santaView.withRecipient.map((m) => [m.from, m.text]), [["santa", "What size are you?"], ["recipient", "Medium!"]]);
+  const recipientView = (await b[recipient.id]("POST", `events/${id}/reveal`, { pid: recipient.id, pin: "1234" })).body;
+  assert.deepEqual(recipientView.withSanta.map((m) => m.text), ["What size are you?", "Medium!"]);
+  assert.equal(JSON.stringify(recipientView.withSanta).includes(santa.name), false); // stays anonymous
+
+  // Nobody else sees it, and a redraw starts afresh.
+  assert.equal(JSON.stringify((await organiser("GET", `events/${id}/admin`)).body).includes("Medium"), false);
+  await new Promise((res) => setTimeout(res, 5));
+  await organiser("POST", `events/${id}/admin/redraw`, {});
+  const fresh = (await b[recipient.id]("POST", `events/${id}/reveal`, { pid: recipient.id, pin: "1234" })).body;
+  assert.equal(fresh.withSanta.length, 0);
+});
+
+test("deleting an account removes its data and its Secret Santas", async () => {
+  const { browser, organiser, id, people } = await setup();
+  const ben = browser();
+  await ben.signup("Ben");
+  await ben("POST", `events/${id}/claim`, { pid: people[1].id });
+  await ben("POST", `events/${id}/wish`, { pid: people[1].id, wish: "Socks" });
+  const own = (await ben("POST", "events", { ...newEvent, name: "Ben's" })).body.id;
+
+  assert.equal((await ben("POST", "auth/delete", { current: "wrong" })).body.error, "bad_password");
+  const res = await ben("POST", "auth/delete", { current: "correct horse" });
+  assert.equal(res.status, 200);
+  assert.equal((await ben("GET", "me")).body.user, null);
+  assert.equal((await browser()("POST", "auth/login", { email: "ben@example.com", password: "correct horse" })).status, 401);
+  assert.equal((await organiser("GET", `events/${own}`)).status, 404);
+  const status = (await organiser("GET", `events/${id}/admin`)).body.participants[1];
+  assert.deepEqual([status.claimed, status.hasWish], [false, false]);
+  // The email can be used again.
+  assert.equal((await browser()("POST", "auth/signup", { name: "Ben", email: "ben@example.com", password: "new password" })).status, 201);
+});
+
+test("wrong passwords from one network don't lock the account elsewhere", async () => {
+  const { browser } = server();
+  await browser().signup("Sam");
+  const attacker = browser();
+  const from = (ip) => ({ headers: { "x-nf-client-connection-ip": ip } });
+  for (let i = 0; i < MAX_FAILED_LOGINS; i++) {
+    await attacker("POST", "auth/login", { email: "sam@example.com", password: "guess guess" }, from("6.6.6.6"));
+  }
+  assert.equal((await attacker("POST", "auth/login", { email: "sam@example.com", password: "correct horse" }, from("6.6.6.6"))).status, 429);
+  assert.equal((await browser()("POST", "auth/login", { email: "sam@example.com", password: "correct horse" }, from("1.2.3.4"))).status, 200);
+});
+
+test("sign-ups are limited per network", async () => {
+  const { browser } = server();
+  const b = browser();
+  const from = { headers: { "x-nf-client-connection-ip": "9.9.9.9" } };
+  for (let i = 0; i < 10; i++) {
+    assert.equal((await b("POST", "auth/signup", { name: "X", email: `x${i}@example.com`, password: "password1" }, from)).status, 201);
+  }
+  assert.equal((await b("POST", "auth/signup", { name: "X", email: "x99@example.com", password: "password1" }, from)).body.error, "too_many_requests");
+});
+
+test("site admin backup and restore", async () => {
+  const { browser } = server({ adminEmails: ["boss@example.com"] });
+  const boss = browser();
+  await boss.signup("Boss", "boss@example.com");
+  const { id } = (await boss("POST", "events", newEvent)).body;
+  const backup = (await boss("GET", "site-admin/export")).body;
+  assert.equal(backup.format, "secret-santa-backup");
+  assert.ok(backup.data[`events/${id}`]);
+  assert.ok(Object.keys(backup.data).every((k) => !k.startsWith("sessions/") && !k.startsWith("ratelimit/")));
+
+  await boss("POST", `events/${id}/admin/delete`, {});
+  assert.equal((await boss("GET", `events/${id}`)).status, 404);
+  assert.equal((await boss("POST", "site-admin/import", { format: "nope" })).body.error, "invalid_backup");
+  assert.equal((await boss("POST", "site-admin/import", { ...backup, data: { "sessions/x": {} } })).body.error, "invalid_backup");
+  assert.equal((await boss("POST", "site-admin/import", backup)).status, 200);
+  assert.equal((await boss("GET", `events/${id}`)).status, 200);
+
+  const other = browser();
+  await other.signup("Olivia");
+  assert.equal((await other("GET", "site-admin/export")).status, 403);
+});

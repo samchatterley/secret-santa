@@ -1,5 +1,5 @@
 import {
-  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, local, eventIdFromPath, loginUrl, metaChips, getLang, holly,
+  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, local, eventIdFromPath, loginUrl, metaChips, getLang, holly, linkify, downloadCalendar,
 } from "./app.js";
 
 const app = document.getElementById("app");
@@ -23,7 +23,10 @@ function set(patch) {
 
 // giftOpen: the present has been opened (now or on an earlier visit). Until then nothing on the
 // page may name the receiver.
-const freshReveal = { wishDraft: null, wishError: null, wishSaved: false, linkError: null, linked: false, giftOpen: false };
+const freshReveal = {
+  wishDraft: null, wishError: null, wishSaved: false, linkError: null, linked: false, giftOpen: false,
+  drafts: { recipient: "", santa: "" }, msgError: { recipient: null, santa: null },
+};
 
 async function load() {
   if (!id) return set({ view: "error", error: localError("not_found") });
@@ -246,11 +249,81 @@ async function linkToAccount() {
 }
 
 function receiverWishCard(r) {
-  return h("section", { class: "card wish-card", id: "receiver-wish", hidden: !state.giftOpen },
+  return h("section", { class: "card wish-card" },
     h("h2", {}, t("wish.theirsHeading", { name: r.receiver })),
     r.receiverWish
-      ? h("p", { class: "wish-text" }, r.receiverWish)
+      ? h("p", { class: "wish-text" }, ...linkify(r.receiverWish))
       : h("p", { class: "hint" }, t("wish.theirsEmpty", { name: r.receiver })),
+  );
+}
+
+async function setBought(bought) {
+  state.result = { ...state.result, bought };
+  try {
+    await api(`events/${id}/bought`, { method: "POST", body: authBody({ bought }) });
+  } catch (err) {
+    set({ result: { ...state.result, bought: !bought }, error: err });
+  }
+}
+
+// to: "recipient" (you ask the person you're buying for) or "santa" (you answer your own Santa).
+async function sendMessage(to) {
+  const text = state.drafts[to].trim();
+  if (!text) return;
+  set({ busy: true, msgError: { ...state.msgError, [to]: null } });
+  try {
+    const { items } = await api(`events/${id}/message`, { method: "POST", body: authBody({ to, text }) });
+    const field = to === "recipient" ? "withRecipient" : "withSanta";
+    state.drafts[to] = "";
+    set({ busy: false, result: { ...state.result, [field]: items } });
+  } catch (err) {
+    set({ busy: false, msgError: { ...state.msgError, [to]: err } });
+  }
+}
+
+function thread(items, mine, theirLabel) {
+  if (!items.length) return null;
+  return h("ul", { class: "thread" },
+    items.map((m) =>
+      h("li", { class: `msg ${m.from === mine ? "mine" : "theirs"}` },
+        h("span", { class: "msg-who" }, m.from === mine ? t("msg.you") : theirLabel),
+        h("p", { class: "msg-text" }, ...linkify(m.text)),
+      ),
+    ),
+  );
+}
+
+function composer(to, placeholder) {
+  const ta = h("textarea", {
+    rows: 2,
+    maxlength: 500,
+    placeholder,
+    "aria-label": placeholder,
+    value: state.drafts[to],
+    oninput: (e) => (state.drafts[to] = e.target.value),
+  });
+  return h("form", { class: "composer", onsubmit: (e) => { e.preventDefault(); sendMessage(to); } },
+    ta,
+    errorBox(state.msgError[to]),
+    h("button", { type: "submit", class: "btn small", disabled: state.busy }, t("msg.send")),
+  );
+}
+
+function askCard(r) {
+  return h("section", { class: "card" },
+    h("h2", {}, t("msg.askHeading", { name: r.receiver })),
+    h("p", { class: "hint" }, t("msg.askHint", { name: r.receiver })),
+    thread(r.withRecipient, "santa", r.receiver),
+    composer("recipient", t("msg.placeholderAsk")),
+  );
+}
+
+function santaCard(r) {
+  return h("section", { class: "card" },
+    h("h2", {}, t("msg.santaHeading")),
+    r.withSanta.length ? null : h("p", { class: "hint" }, t("msg.santaEmpty")),
+    thread(r.withSanta, "recipient", t("msg.yourSanta")),
+    composer("santa", t("msg.placeholderReply")),
   );
 }
 
@@ -318,7 +391,7 @@ function revealView() {
       // Remember it so it stays open next time, on any device. Best effort.
       api(`events/${id}/opened`, { method: "POST", body: authBody({}) }).catch(() => {});
       gift.classList.add("open");
-      app.querySelector("#receiver-wish")?.removeAttribute("hidden");
+      app.querySelector("#receiver-section")?.removeAttribute("hidden");
       gift.setAttribute("aria-label", `${t("event.youAreSanta", { name: r.you })} ${r.receiver}`);
     },
   },
@@ -354,9 +427,27 @@ function revealView() {
       r.date ? h("p", {}, t("event.date", { date: formatDate(r.date) })) : null,
       r.message ? h("p", { class: "message" }, `“${r.message}”`) : null,
       h("p", {}, h("strong", {}, t("event.keepSecret"))),
+      h("div", { class: "reveal-actions" },
+        h("label", { class: "check" },
+          h("input", { type: "checkbox", checked: r.bought, onchange: (e) => setBought(e.target.checked) }),
+          h("span", {}, t("event.bought")),
+        ),
+        r.date
+          ? h("button", {
+              type: "button",
+              class: "btn secondary small",
+              onclick: () => downloadCalendar({ id: r.id, name: r.name, date: r.date, url: `${location.origin}/e/${r.id}` }),
+            }, t("event.calendar"))
+          : null,
+      ),
     ),
-    receiverWishCard(r),
+    // Everything naming the person you drew stays hidden until the present is opened.
+    h("div", { id: "receiver-section", hidden: !state.giftOpen },
+      receiverWishCard(r),
+      askCard(r),
+    ),
     myWishCard(r),
+    santaCard(r),
     linkCard(r),
     h("p", { class: "center" }, close),
   ];

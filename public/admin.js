@@ -1,5 +1,5 @@
 import {
-  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, copyField, eventIdFromPath, loginUrl, metaChips,
+  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, copyField, eventIdFromPath, loginUrl, metaChips, shareBox, copyText, linkify,
 } from "./app.js";
 
 const app = document.getElementById("app");
@@ -15,6 +15,44 @@ const state = {
   draw: null, // site admins only: { matches: [{ giver, receiver, hint }] } once revealed
   busy: false,
 };
+
+// Coming back from the edit page.
+const saved = new URLSearchParams(location.search).get("saved");
+if (saved) {
+  state.notice = [saved === "redrawn" ? "edit.savedRedrawn" : "edit.saved"];
+  history.replaceState(null, "", location.pathname);
+}
+
+// Built once and reused, so the QR code stays open while the page refreshes itself.
+let shareCard = null;
+let shareLang = null;
+
+async function copyForNextYear() {
+  set({ busy: true, error: null });
+  try {
+    const { id: newId } = await api(`events/${id}/admin/copy`, { method: "POST", body: {} });
+    location.assign(`/new?edit=${newId}`);
+  } catch (err) {
+    set({ busy: false, error: err });
+  }
+}
+
+function reminderCard(d) {
+  const url = `${location.origin}/e/${d.id}`;
+  const waiting = d.participants.filter((p) => !p.claimed || p.stale).map((p) => p.name);
+  if (!waiting.length) return null;
+  const text = t("admin.remindText", { name: d.name, names: waiting.join(", "), url });
+  const copyBtn = h("button", { type: "button", class: "btn secondary", onclick: () => copyText(text, copyBtn) }, t("admin.copyReminder"));
+  return h("section", { class: "card" },
+    h("h2", {}, t("admin.remindHeading")),
+    h("p", { class: "hint" }, t("admin.remindHint")),
+    h("p", { class: "quote" }, text),
+    h("div", { class: "row btn-row" },
+      copyBtn,
+      h("a", { class: "btn secondary", href: `https://wa.me/?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" }, t("share.whatsapp")),
+    ),
+  );
+}
 
 function set(patch) {
   Object.assign(state, patch);
@@ -103,7 +141,7 @@ function drawCard() {
             h("li", { class: "admin-item" },
               h("div", {},
                 h("strong", {}, m.giver), " → ", h("strong", {}, m.receiver),
-                h("div", { class: "status" }, m.hint ? h("span", { class: "handwritten" }, `“${m.hint}”`) : t("admin.noHint", { name: m.giver })),
+                h("div", { class: "status" }, m.hint ? h("span", { class: "handwritten" }, ...linkify(m.hint)) : t("admin.noHint", { name: m.giver })),
               ),
             ),
           ),
@@ -141,14 +179,22 @@ function render() {
     h("h1", {}, d.name),
     d.owner ? h("p", { class: "hint" }, t("admin.organisedBy", { name: d.owner.name, email: d.owner.email })) : null,
     metaChips(d),
+    h("p", {}, h("a", { class: "btn secondary small", href: `/new?edit=${d.id}` }, t("admin.edit"))),
   );
   if (state.notice) children.push(h("div", { class: "notice", role: "status" }, t(...state.notice)));
 
   children.push(
-    h("section", { class: "card" },
-      h("h2", {}, t("admin.shareLink")),
-      copyField(`${location.origin}/e/${d.id}`),
-    ),
+    (() => {
+      if (!shareCard || shareLang !== document.documentElement.lang) {
+        const url = `${location.origin}/e/${d.id}`;
+        shareLang = document.documentElement.lang;
+        shareCard = h("section", { class: "card" },
+          h("h2", {}, t("admin.shareLink")),
+          shareBox(url, t("share.invite", { name: d.name, url })),
+        );
+      }
+      return shareCard;
+    })(),
     h("section", { class: "card" },
       h("h2", {}, t("admin.progress", { done, total })),
       h("div", { class: "progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": done },
@@ -161,7 +207,14 @@ function render() {
         ),
       ),
     ),
+    reminderCard(d),
     d.canSeeDraw ? drawCard() : null,
+    h("section", { class: "card" },
+      h("h2", {}, t("admin.copyHeading")),
+      h("p", { class: "hint" }, t("admin.copyHint")),
+      d.avoidsLastYear ? h("p", { class: "hint" }, t("admin.avoidsLastYear")) : null,
+      h("button", { type: "button", class: "btn secondary", disabled: state.busy, onclick: copyForNextYear }, t("admin.copy")),
+    ),
     h("section", { class: "card" },
       h("h2", {}, t("admin.redrawHeading")),
       h("p", { class: "hint" }, t("admin.redrawHint")),

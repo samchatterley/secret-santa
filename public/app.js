@@ -213,6 +213,78 @@ const dict = {
     "admin.showDraw": "Show all matches",
     "admin.hideDraw": "Hide matches",
     "admin.noHint": "{name} hasn't added a hint",
+    "share.whatsapp": "WhatsApp",
+    "share.qr": "QR code",
+    "share.hideQr": "Hide QR code",
+    "share.qrHint": "Let people scan this with their phone camera.",
+    "share.invite": "You're invited to our Secret Santa \"{name}\"! Open the link, pick your name and see who you're buying for: {url}",
+    "admin.remindHeading": "Send a reminder",
+    "admin.remindHint": "A ready-made message naming everyone who hasn't looked yet.",
+    "admin.remindText": "Reminder for our Secret Santa \"{name}\": {names}, please open the link and pick your name: {url}",
+    "admin.remindAllDone": "Everyone has seen their match.",
+    "admin.copyReminder": "Copy message",
+    "admin.edit": "Edit details and people",
+    "admin.copyHeading": "Same again next year",
+    "admin.copyHint": "Makes a copy with the same people and rules, a year later. Nobody gets the same person as this year, if the rules allow it.",
+    "admin.copy": "Copy for next year",
+    "admin.avoidsLastYear": "This draw avoids last year's pairs.",
+    "edit.heading": "Edit {name}",
+    "edit.save": "Save changes",
+    "edit.saving": "Saving…",
+    "edit.redrawTitle": "This needs a new draw",
+    "edit.redrawAdded": "Adding: {names}.",
+    "edit.redrawRemoved": "Removing: {names}. Their hints and messages will be deleted.",
+    "edit.redrawRules": "The rules have changed.",
+    "edit.redrawHint": "Everyone gets a new match, and anyone who has already looked will need to look again.",
+    "edit.confirm": "Save and redraw",
+    "edit.saved": "Changes saved.",
+    "edit.savedRedrawn": "Changes saved and names redrawn. Tell everyone to look again.",
+    "event.bought": "I've got the present",
+    "event.calendar": "Add to calendar",
+    "msg.askHeading": "Ask {name} anonymously",
+    "msg.askHint": "{name} sees your questions as coming from \"your Secret Santa\", never your name.",
+    "msg.santaHeading": "Messages from your Secret Santa",
+    "msg.santaEmpty": "Your Secret Santa can ask you questions here. You can answer without finding out who they are.",
+    "msg.you": "You",
+    "msg.yourSanta": "Your Secret Santa",
+    "msg.placeholderAsk": "e.g. What's your favourite colour?",
+    "msg.placeholderReply": "Write a reply…",
+    "msg.send": "Send",
+    "dash.bought": "Present bought",
+    "account.deleteHeading": "Delete my account",
+    "account.deleteHint":
+      "Deletes your account; your names, hints and messages in every Secret Santa; and the Secret Santas you organise, for everyone. This can't be undone.",
+    "account.delete": "Delete my account",
+    "account.confirmDelete": "Yes, delete everything",
+    "siteAdmin.backupHeading": "Backup",
+    "siteAdmin.backupHint":
+      "Download everything (Secret Santas, accounts, hints, messages) as one file. Keep it somewhere private: it contains everyone's data.",
+    "siteAdmin.download": "Download backup",
+    "siteAdmin.restore": "Restore from a backup…",
+    "siteAdmin.restoreHint": "Writes every record in the file back. Newer records that aren't in the file are kept.",
+    "siteAdmin.restored": "Restored {n} records.",
+    "footer.privacy": "Privacy",
+    "privacy.title": "Privacy",
+    "privacy.lede": "A small, private Secret Santa site for family and friends. Here's what it keeps and why.",
+    "privacy.storeHeading": "What's stored",
+    "privacy.store":
+      "If you make an account: your name and email. The email is only used to sign you in; the site never sends emails. Passwords, PINs and recovery codes are only stored as secure hashes. Also the Secret Santas you set up or join, the draw, gift hints and anonymous messages.",
+    "privacy.seeHeading": "Who sees what",
+    "privacy.see":
+      "You only see who you're buying for. Organisers see who has looked, but never the draw. The site's admin can see everything, to help when something goes wrong.",
+    "privacy.cookieHeading": "Cookies",
+    "privacy.cookie":
+      "One cookie keeps you signed in, and your browser remembers your language. No tracking, no ads, no analytics. Fonts come from this site, not from Google.",
+    "privacy.deleteHeading": "Deleting your data",
+    "privacy.delete":
+      "You can delete your account and everything tied to it from your account page at any time. Organisers can delete a Secret Santa for everyone.",
+    "privacy.hostHeading": "Hosting",
+    "privacy.host": "The site runs on Netlify, which stores the data and keeps standard server logs.",
+    "error.invalid_message": "Please write a message first.",
+    "error.message_too_long": "Messages can be up to {max} characters.",
+    "error.too_many_requests": "That's a lot in a short time. Please wait a little and try again.",
+    "error.redraw_required": "This change needs a new draw.",
+    "error.invalid_backup": "That file isn't a Secret Santa backup.",
     "error.invalid_name": "Please give the event a name.",
     "error.too_few": "You need at least 3 people.",
     "error.too_many": "The maximum is 50 people.",
@@ -452,6 +524,78 @@ const dict = {
     "admin.showDraw": "Alli Zueteilige zeige",
     "admin.hideDraw": "Zueteilige verstecke",
     "admin.noHint": "{name} hät kein Tipp hinterlah",
+    "share.whatsapp": "WhatsApp",
+    "share.qr": "QR-Code",
+    "share.hideQr": "QR-Code verstecke",
+    "share.qrHint": "Mit de Handy-Kamera scanne.",
+    "share.invite": "Du bisch iiglade zum Wichtle „{name}“! Mach de Link uuf, wähl din Name und lueg, wem du öppis schänksch: {url}",
+    "admin.remindHeading": "Erinnerig schicke",
+    "admin.remindHint": "E fertigi Nachricht mit allne, wo no nöd glueget händ.",
+    "admin.remindText": "Erinnerig fürs Wichtle „{name}“: {names}, bitte mached de Link uuf und wähled eue Name: {url}",
+    "admin.remindAllDone": "Alli händ scho glueget.",
+    "admin.copyReminder": "Nachricht kopiere",
+    "admin.edit": "Details und Lüüt bearbeite",
+    "admin.copyHeading": "Nächscht Jahr nomal",
+    "admin.copyHint": "Macht e Kopie mit de gliiche Lüüt und Regle, es Jahr spöter. Niemer überchunnt di gliich Person wie das Jahr, wänn d Regle das zuelönd.",
+    "admin.copy": "Für nächscht Jahr kopiere",
+    "admin.avoidsLastYear": "Die Ziehig vermeidet d Paar vom letschte Jahr.",
+    "edit.heading": "{name} bearbeite",
+    "edit.save": "Änderige speichere",
+    "edit.saving": "Am Speichere…",
+    "edit.redrawTitle": "Das bruucht e neui Ziehig",
+    "edit.redrawAdded": "Neu debii: {names}.",
+    "edit.redrawRemoved": "Nüme debii: {names}. Ihri Tipps und Nachrichte werded glöscht.",
+    "edit.redrawRules": "D Regle händ sich gänderet.",
+    "edit.redrawHint": "Alli überchömed e neui Zueteilig, und wer scho glueget hät, muess nomal luege.",
+    "edit.confirm": "Speichere und neu zieh",
+    "edit.saved": "Änderige gspeicheret.",
+    "edit.savedRedrawn": "Gspeicheret und neu zoge. Säg allne, sie söled nomal luege.",
+    "event.bought": "Ich ha s Gschänk scho",
+    "event.calendar": "In Kaländer iiträge",
+    "msg.askHeading": "{name} anonym öppis frage",
+    "msg.askHint": "{name} gseht dini Frage vo „dim Wichtel“, nie din Name.",
+    "msg.santaHeading": "Nachrichte vo dim Wichtel",
+    "msg.santaEmpty": "Din Wichtel cha dir da Frage stelle. Du chasch antworte, ohni z erfahre, wer's isch.",
+    "msg.you": "Du",
+    "msg.yourSanta": "Din Wichtel",
+    "msg.placeholderAsk": "z. B. Was isch dini Lieblingsfarb?",
+    "msg.placeholderReply": "Schriib e Antwort…",
+    "msg.send": "Schicke",
+    "dash.bought": "Gschänk kauft",
+    "account.deleteHeading": "Mis Konto lösche",
+    "account.deleteHint":
+      "Löscht dis Konto; dini Näme, Tipps und Nachrichte i allne Wichtel-Runde; und d Runde, wo du organisiersch, für alli. Das cha mer nöd rückgängig mache.",
+    "account.delete": "Mis Konto lösche",
+    "account.confirmDelete": "Ja, alles lösche",
+    "siteAdmin.backupHeading": "Backup",
+    "siteAdmin.backupHint":
+      "Alles (Wichtel-Runde, Konte, Tipps, Nachrichte) als eini Datei abelade. Bewahr si privat uf: Es sind d Date vo allne drin.",
+    "siteAdmin.download": "Backup abelade",
+    "siteAdmin.restore": "Us emne Backup widerherstelle…",
+    "siteAdmin.restoreHint": "Schriibt alli Iiträg us de Datei zrugg. Neueri Iiträg, wo nöd i de Datei sind, bliibed.",
+    "siteAdmin.restored": "{n} Iiträg widerhergstellt.",
+    "footer.privacy": "Dateschutz",
+    "privacy.title": "Dateschutz",
+    "privacy.lede": "E chliini, privati Wichtel-Siite für Familie und Fründe. Da staht, was sie speicheret und werum.",
+    "privacy.storeHeading": "Was gspeicheret wird",
+    "privacy.store":
+      "Wänn du es Konto machsch: din Name und dini E-Mail. D E-Mail bruuched mir nur zum Aamälde; d Siite schickt nie Mails. Passwörter, PINs und Wiederherstelligscodes sind nur als sicheri Hashes gspeicheret. Dezue d Wichtel-Runde, wo du iirichtisch oder mitmachsch, d Ziehig, Gschänk-Tipps und anonymi Nachrichte.",
+    "privacy.seeHeading": "Wer gseht was",
+    "privacy.see":
+      "Du gsehsch nur, wem du öppis schänksch. Wer organisiert, gseht, wer scho glueget hät, aber nie d Ziehig. D Websiite-Verwaltig cha alles gseh, zum hälfe, wänn öppis schiefgaht.",
+    "privacy.cookieHeading": "Cookies",
+    "privacy.cookie":
+      "Eis Cookie, damit du aagmäldet bliibsch, und din Browser merkt sich d Sprach. Kei Tracking, kei Wärbig, kei Analyse. D Schrifte chömed vo dere Siite, nöd vo Google.",
+    "privacy.deleteHeading": "Dini Date lösche",
+    "privacy.delete":
+      "Du chasch dis Konto und alles, wo dezueghört, jederziit uf dinere Konto-Siite lösche. Wer organisiert, cha e Wichtel-Runde für alli lösche.",
+    "privacy.hostHeading": "Hosting",
+    "privacy.host": "D Siite lauft uf Netlify. Netlify speicheret d Date und füehrt normali Server-Logs.",
+    "error.invalid_message": "Bitte zerscht e Nachricht schriibe.",
+    "error.message_too_long": "Nachrichte dörfed höchstens {max} Zeiche ha.",
+    "error.too_many_requests": "Das isch grad chli vill. Bitte wart chli und probier's nomal.",
+    "error.redraw_required": "Die Änderig bruucht e neui Ziehig.",
+    "error.invalid_backup": "Die Datei isch kei Wichtle-Backup.",
     "error.invalid_name": "Bitte gib em Aalass en Name.",
     "error.too_few": "Es bruucht mindestens 3 Lüüt.",
     "error.too_many": "Maximal 50 Lüüt sind möglich.",
@@ -699,6 +843,120 @@ export function copyField(text) {
     }, t("share")));
   }
   return h("div", { class: "copy-field" }, input, ...buttons);
+}
+
+// ---------- links, sharing, calendar ----------
+
+// Turns http(s) links in plain text into clickable links; everything else stays text.
+export function linkify(text) {
+  const out = [];
+  let last = 0;
+  for (const m of text.matchAll(/https?:\/\/[^\s<>"]+/g)) {
+    let raw = m[0].replace(/[.,!?;:)\]]+$/, "");
+    let url;
+    try {
+      url = new URL(raw);
+    } catch {
+      continue;
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+    out.push(text.slice(last, m.index));
+    const label = (url.hostname.replace(/^www\./, "") + url.pathname.replace(/\/$/, "")).slice(0, 42);
+    out.push(h("a", { href: url.href, target: "_blank", rel: "noopener noreferrer nofollow ugc" }, label.length >= 42 ? `${label}…` : label));
+    last = m.index + raw.length;
+  }
+  out.push(text.slice(last));
+  return out.filter((x) => x !== "");
+}
+
+let qrLoading = null;
+function loadQr() {
+  qrLoading ??= new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "/vendor/qrcode.js";
+    s.onload = () => resolve(window.qrcode);
+    s.onerror = reject;
+    document.head.append(s);
+  });
+  return qrLoading;
+}
+
+// Link box with Copy, native Share, WhatsApp (with a ready-made message) and a QR code toggle.
+export function shareBox(url, message) {
+  const qrBox = h("div", { class: "qr", hidden: true });
+  const qrBtn = h("button", {
+    type: "button",
+    class: "btn secondary",
+    onclick: async () => {
+      if (!qrBox.hidden) {
+        qrBox.hidden = true;
+        qrBtn.textContent = t("share.qr");
+        return;
+      }
+      const qrcode = await loadQr();
+      const qr = qrcode(0, "M");
+      qr.addData(url);
+      qr.make();
+      qrBox.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+      qrBox.append(h("p", { class: "hint center" }, t("share.qrHint")));
+      qrBox.hidden = false;
+      qrBtn.textContent = t("share.hideQr");
+    },
+  }, t("share.qr"));
+  const whatsapp = h("a", {
+    class: "btn secondary",
+    href: `https://wa.me/?text=${encodeURIComponent(message)}`,
+    target: "_blank",
+    rel: "noopener",
+  }, t("share.whatsapp"));
+  const field = copyField(url);
+  field.append(whatsapp, qrBtn);
+  return h("div", {}, field, qrBox);
+}
+
+export async function copyText(text, button) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = h("textarea", { value: text, style: "position:fixed;opacity:0" });
+    document.body.append(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  if (button) {
+    const label = button.textContent;
+    button.textContent = t("copied");
+    setTimeout(() => (button.textContent = label), 1800);
+  }
+}
+
+// Downloads an all-day calendar entry (.ics) for the exchange date.
+export function downloadCalendar({ id, name, date, url }) {
+  const esc = (v) => String(v).replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, "\\n");
+  const day = date.replace(/-/g, "");
+  const next = new Date(`${date}T12:00:00Z`);
+  next.setUTCDate(next.getUTCDate() + 1);
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const ics = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Secret Santa//EN", "CALSCALE:GREGORIAN",
+    "BEGIN:VEVENT",
+    `UID:${id}@secret-santa`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${day}`,
+    `DTEND;VALUE=DATE:${next.toISOString().slice(0, 10).replace(/-/g, "")}`,
+    `SUMMARY:${esc(name)}`,
+    `DESCRIPTION:${esc(url)}`,
+    `URL:${url}`,
+    "END:VEVENT", "END:VCALENDAR", "",
+  ].join("\r\n");
+  const a = h("a", {
+    href: URL.createObjectURL(new Blob([ics], { type: "text/calendar" })),
+    download: `${name.replace(/[^\p{L}\p{N} -]/gu, "").trim() || "secret-santa"}.ics`,
+  });
+  document.body.append(a);
+  a.click();
+  a.remove();
 }
 
 // ---------- API ----------

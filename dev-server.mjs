@@ -9,7 +9,8 @@ const PORT = Number(process.env.PORT) || 8888;
 const PUBLIC = join(import.meta.dirname, "public");
 // e.g. ADMIN_EMAILS=you@example.com npm run dev
 const api = createApi(memoryAdapter(), { adminEmails: (process.env.ADMIN_EMAILS ?? "").split(",") });
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2",
+  ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
@@ -33,7 +34,7 @@ createServer(async (req, res) => {
   if (/^\/e\/[^/]+\/admin\/?$/.test(path)) path = "/admin.html";
   else if (/^\/e\/[^/]+\/?$/.test(path)) path = "/event.html";
   else if (path === "/") path = "/index.html";
-  else if (/^\/(new|login|account|site-admin)\/?$/.test(path)) path = `/${path.replace(/\//g, "")}.html`;
+  else if (/^\/(new|login|account|site-admin|privacy)\/?$/.test(path)) path = `/${path.replace(/\//g, "")}.html`;
 
   const file = normalize(join(PUBLIC, path));
   if (!file.startsWith(PUBLIC)) return void res.writeHead(403).end();

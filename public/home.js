@@ -36,6 +36,7 @@ function eventCard(ev) {
       ? h("span", { class: "badge gold" }, t("dash.youAre", { name: ev.participantName }))
       : h("span", { class: "badge muted" }, t("dash.notJoined")),
   );
+  if (ev.bought) roles.push(h("span", { class: "badge pine" }, t("dash.bought")));
 
   return h("section", { class: "card event-card" },
     h("h2", {}, ev.name),

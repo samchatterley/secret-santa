@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Secret Santa</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a2a55'/%3E%3Cpath d='M16 4.5l2.7 8.6 9 .1-7.3 5.4 2.7 8.7L16 21.9l-7.1 5.4 2.7-8.7-7.3-5.4 9-.1z' fill='%23e9b25c'/%3E%3C/svg%3E">
+  <link rel="preload" href="/fonts/instrument-serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-tight.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#0d1a3a">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Secret Santa">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="scene" aria-hidden="true"><div class="stars"></div><div class="glow"></div><div class="hills"></div><div class="snow"></div><div class="snow far"></div></div>
+  <div class="lights" aria-hidden="true"></div>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.2 7.1 7.3.1-5.9 4.4 2.2 7.1L12 15.9l-5.8 4.3 2.2-7.1L2.5 8.7l7.3-.1z" fill="currentColor"/></svg><span data-i18n="appTitle">Secret Santa</span></a>
+      <div class="top-right">
+        <nav id="account-nav" class="account-nav" aria-label="Account"></nav>
+        <div class="lang" role="group" aria-label="Language">
+          <button type="button" data-lang="en">EN</button>
+          <button type="button" data-lang="de" title="Züritüütsch" aria-label="Züritüütsch">CH</button>
+        </div>
+      </div>
+    </header>
+    <main id="app" aria-live="polite"></main>
+    <footer class="site-footer"><a href="/privacy" data-i18n="footer.privacy">Privacy</a></footer>
+  </div>
+  <script type="module" src="/privacy.js"></script>
+</body>
+</html>
