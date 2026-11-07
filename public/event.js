@@ -1,5 +1,5 @@
 import {
-  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, local, eventIdFromPath, loginUrl,
+  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, local, eventIdFromPath, loginUrl, metaChips, getLang,
 } from "./app.js";
 
 const app = document.getElementById("app");
@@ -21,7 +21,9 @@ function set(patch) {
   render();
 }
 
-const freshReveal = { wishDraft: null, wishError: null, wishSaved: false, linkError: null, linked: false };
+// giftOpen: the present has been opened (now or on an earlier visit). Until then nothing on the
+// page may name the receiver.
+const freshReveal = { wishDraft: null, wishError: null, wishSaved: false, linkError: null, linked: false, giftOpen: false };
 
 async function load() {
   if (!id) return set({ view: "error", error: localError("not_found") });
@@ -31,19 +33,16 @@ async function load() {
     if (!mine) return set({ view: "pick", event, error: null });
     // Signed in and already joined: go straight to the match.
     const result = await api(`events/${id}/reveal`, { method: "POST", body: { pid: mine.id } });
-    set({ view: "reveal", event, person: mine, result, error: null, ...freshReveal });
+    set({ view: "reveal", event, person: mine, result, error: null, ...freshReveal, giftOpen: result.opened });
   } catch (err) {
     set({ view: "error", error: err });
   }
 }
 
 function details(ev) {
-  const chips = [];
-  if (ev.date) chips.push(h("span", { class: "chip" }, "📅 ", formatDate(ev.date)));
-  if (ev.budget !== null) chips.push(h("span", { class: "chip" }, "💰 ", formatBudget(ev.budget, ev.currency)));
   return [
     h("h1", {}, ev.name),
-    chips.length ? h("div", { class: "event-meta" }, chips) : null,
+    metaChips(ev),
     ev.message ? h("p", { class: "message" }, `“${ev.message}”`) : null,
   ];
 }
@@ -73,7 +72,7 @@ function pickView() {
           },
             p.name,
             p.claimed
-              ? h("small", {}, p.account ? `✓ ${t("event.joined")}` : `🔒 ${t("event.pinSet")}`)
+              ? h("small", {}, p.account ? t("event.joined") : t("event.pinSet"))
               : null,
           ),
         ),
@@ -143,7 +142,7 @@ async function unlock(path, pin) {
   try {
     const result = await api(`events/${id}/${path}`, { method: "POST", body: { pid: state.person.id, pin } });
     local.set(myKey, state.person.id);
-    set({ busy: false, view: "reveal", result, pin: pin ?? null, ...freshReveal });
+    set({ busy: false, view: "reveal", result, pin: pin ?? null, ...freshReveal, giftOpen: result.opened });
   } catch (err) {
     if (err.code === "already_claimed") {
       // Someone took this name in the meantime: refresh to find out whether by PIN or account.
@@ -247,7 +246,7 @@ async function linkToAccount() {
 }
 
 function receiverWishCard(r) {
-  return h("section", { class: "card wish-card" },
+  return h("section", { class: "card wish-card", id: "receiver-wish", hidden: !state.giftOpen },
     h("h2", {}, t("wish.theirsHeading", { name: r.receiver })),
     r.receiverWish
       ? h("p", { class: "wish-text" }, r.receiverWish)
@@ -299,20 +298,38 @@ function linkCard(r) {
   );
 }
 
+// "24 DEC 2026" (or today) for the postmark on the back of the postcard.
+function postmarkText(r) {
+  const d = r.date ? new Date(`${r.date}T12:00:00`) : new Date();
+  return d.toLocaleDateString(getLang() === "de" ? "de-CH" : "en-GB", { day: "2-digit", month: "short", year: "numeric" })
+    .replace(/\./g, "").toUpperCase();
+}
+
 function revealView() {
   const r = state.result;
   const gift = h("button", {
     type: "button",
-    class: "gift",
-    "aria-label": t("event.tapToOpen"),
+    class: state.giftOpen ? "gift open" : "gift",
+    "aria-label": state.giftOpen ? `${t("event.youAreSanta", { name: r.you })} ${r.receiver}` : t("event.tapToOpen"),
     onclick: () => {
+      if (state.giftOpen) return;
+      // Flip in place (no re-render, so the animation plays), then show their hint.
+      state.giftOpen = true;
+      // Remember it so it stays open next time, on any device. Best effort.
+      api(`events/${id}/opened`, { method: "POST", body: authBody({}) }).catch(() => {});
       gift.classList.add("open");
+      app.querySelector("#receiver-wish")?.removeAttribute("hidden");
       gift.setAttribute("aria-label", `${t("event.youAreSanta", { name: r.you })} ${r.receiver}`);
     },
   },
     h("div", { class: "gift-inner" },
-      h("div", { class: "gift-face gift-front" }, h("span", {}, t("event.tapToOpen"))),
+      h("div", { class: "gift-face gift-front" },
+        h("span", { class: "bow", "aria-hidden": "true" }),
+        h("span", { class: "gift-tag" }, t("event.tapToOpen")),
+      ),
       h("div", { class: "gift-face gift-back" },
+        h("div", { class: "stamp", "aria-hidden": "true" }, h("span", {})),
+        h("div", { class: "postmark", "aria-hidden": "true" }, postmarkText(r)),
         h("div", { class: "label" }, t("event.youAreSanta", { name: r.you })),
         h("div", { class: "receiver" }, r.receiver),
       ),

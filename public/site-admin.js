@@ -1,5 +1,5 @@
 // Site admin: every Secret Santa and every account on the site.
-import { t, h, api, errorText, initPage, onLangChange, formatDate, formatBudget, getMe, loginUrl } from "./app.js";
+import { t, h, api, errorText, initPage, onLangChange, formatDate, getMe, loginUrl, metaChips } from "./app.js";
 
 const app = document.getElementById("app");
 const state = { data: null, error: null, filter: "" };
@@ -15,9 +15,6 @@ const matches = (...fields) => {
 };
 
 function eventRow(ev) {
-  const chips = [];
-  if (ev.date) chips.push(h("span", { class: "chip" }, "📅 ", formatDate(ev.date)));
-  if (ev.budget !== null) chips.push(h("span", { class: "chip" }, "💰 ", formatBudget(ev.budget, ev.currency)));
   return h("li", { class: "admin-item" },
     h("div", {},
       h("strong", {}, ev.name),
@@ -25,7 +22,7 @@ function eventRow(ev) {
         ev.owner ? t("siteAdmin.by", { name: ev.owner.name, email: ev.owner.email }) : t("siteAdmin.noOwner"),
       ),
       h("div", { class: "status" }, t("siteAdmin.joined", { joined: ev.joined, people: ev.people })),
-      chips.length ? h("div", { class: "event-meta", style: "margin:6px 0 0" }, chips) : null,
+      metaChips(ev),
     ),
     h("a", { class: "btn secondary small", href: `/e/${ev.id}/admin` }, t("siteAdmin.open")),
   );

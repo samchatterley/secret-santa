@@ -376,3 +376,27 @@ test("site admin sees every event and account, and the full draw", async () => {
   assert.equal((await olivia("GET", "site-admin")).status, 403);
   assert.equal((await browser()("GET", "site-admin")).status, 401);
 });
+
+test("opening the present is remembered until a redraw", async () => {
+  const { browser, organiser, id, people } = await setup();
+  const ben = browser();
+  await ben.signup("Ben");
+  const pid = people[1].id;
+  assert.equal((await ben("POST", `events/${id}/claim`, { pid })).body.opened, false);
+  assert.equal((await ben("POST", `events/${id}/opened`, { pid })).status, 200);
+  assert.equal((await ben("POST", `events/${id}/reveal`, { pid })).body.opened, true);
+  assert.equal((await browser()("POST", `events/${id}/opened`, { pid })).status, 401);
+
+  // Guests need their PIN; opened survives moving the name to an account.
+  const guest = browser();
+  const apid = people[0].id;
+  await guest("POST", `events/${id}/claim`, { pid: apid, pin: "1234" });
+  assert.equal((await guest("POST", `events/${id}/opened`, { pid: apid, pin: "0000" })).status, 401);
+  await guest("POST", `events/${id}/opened`, { pid: apid, pin: "1234" });
+  await guest.signup("Anna");
+  assert.equal((await guest("POST", `events/${id}/link`, { pid: apid, pin: "1234" })).body.opened, true);
+
+  await new Promise((r) => setTimeout(r, 5));
+  await organiser("POST", `events/${id}/admin/redraw`, {});
+  assert.equal((await ben("POST", `events/${id}/reveal`, { pid })).body.opened, false);
+});

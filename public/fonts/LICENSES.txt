@@ -1,0 +1,4 @@
+Fonts from Google Fonts (latin subset), all SIL Open Font License 1.1:
+- Instrument Serif: https://github.com/Instrument/instrument-serif
+- Inter Tight: https://github.com/rsms/inter
+- Caveat: https://github.com/googlefonts/caveat

@@ -1,13 +1,16 @@
 // Home: a welcome page when signed out, the dashboard of your Secret Santas when signed in.
-import { t, h, initPage, onLangChange, formatDate, formatBudget, getMe, loginUrl } from "./app.js";
+import { t, h, initPage, onLangChange, getMe, loginUrl, metaChips } from "./app.js";
 
 const app = document.getElementById("app");
 let me = null;
 
 function landing() {
   return [
-    h("h1", {}, t("home.title")),
-    h("p", { class: "lede" }, t("tagline")),
+    h("div", { class: "hero" },
+      h("p", { class: "eyebrow" }, t("home.eyebrow", { year: new Date().getFullYear() })),
+      h("h1", {}, t("home.title")),
+      h("p", { class: "lede" }, t("tagline")),
+    ),
     h("section", { class: "card stack" },
       h("ul", { class: "ticks" },
         h("li", {}, t("home.why1")),
@@ -24,9 +27,6 @@ function landing() {
 }
 
 function eventCard(ev) {
-  const chips = [];
-  if (ev.date) chips.push(h("span", { class: "chip" }, "📅 ", formatDate(ev.date)));
-  if (ev.budget !== null) chips.push(h("span", { class: "chip" }, "💰 ", formatBudget(ev.budget, ev.currency)));
 
   const roles = [];
   if (ev.organiser) roles.push(h("span", { class: "badge" }, t("dash.organiser")));
@@ -39,7 +39,7 @@ function eventCard(ev) {
   return h("section", { class: "card event-card" },
     h("h2", {}, ev.name),
     h("div", { class: "badges" }, roles),
-    chips.length ? h("div", { class: "event-meta" }, chips) : null,
+    metaChips(ev),
     h("div", { class: "row btn-row" },
       h("a", { class: "btn", href: `/e/${ev.id}` }, ev.participantName ? t("dash.seeMatch") : t("dash.pickName")),
       ev.organiser ? h("a", { class: "btn secondary", href: `/e/${ev.id}/admin` }, t("dash.manage")) : null,

@@ -32,7 +32,7 @@ const dict = {
     submit: "Draw names",
     drawing: "Drawing…",
 
-    "created.heading": "Names drawn! 🎉",
+    "created.heading": "Names drawn",
     "created.share": "Share this link with everyone taking part",
     "created.shareHint":
       "Send it on WhatsApp or by email. Everyone picks their name, chooses a PIN and sees who they're buying for.",
@@ -55,7 +55,7 @@ const dict = {
     "event.youAreSanta": "{name}, you're the Secret Santa for",
     "event.budget": "Budget: {amount}",
     "event.date": "Gift exchange: {date}",
-    "event.keepSecret": "Shh! Keep it secret 🤫",
+    "event.keepSecret": "Shh, keep it secret.",
     "event.hide": "Hide and close",
 
     "wish.theirsHeading": "{name}'s gift hint",
@@ -87,8 +87,11 @@ const dict = {
     "admin.redrawDone": "New names drawn. Tell everyone to check their match again.",
 
     "nav.signIn": "Sign in",
+    "chip.date": "Exchange",
+    "chip.budget": "Budget",
     "nav.dashboard": "← My Secret Santas",
 
+    "home.eyebrow": "Christmas {year}",
     "home.title": "Secret Santa for family and friends",
     "home.create": "Create an account",
     "home.signIn": "Sign in",
@@ -183,7 +186,7 @@ const dict = {
     "error.bad_password": "Your current password is wrong.",
     "error.already_joined": "Your account already has a name in this Secret Santa.",
     "error.account_claim": "This name is linked to an account. Sign in with that account to see it.",
-    "siteAdmin.link": "🔑 Site admin",
+    "siteAdmin.link": "Site admin",
     "siteAdmin.title": "Site admin",
     "siteAdmin.lede": "Every Secret Santa and account on this site.",
     "siteAdmin.search": "Search by name or email",
@@ -260,7 +263,7 @@ const dict = {
     submit: "Namen ziehen",
     drawing: "Wird gezogen…",
 
-    "created.heading": "Namen gezogen! 🎉",
+    "created.heading": "Namen gezogen",
     "created.share": "Diesen Link mit allen teilen, die mitmachen",
     "created.shareHint":
       "Per WhatsApp oder E-Mail verschicken. Alle wählen ihren Namen, legen eine PIN fest und sehen, wen sie beschenken.",
@@ -283,7 +286,7 @@ const dict = {
     "event.youAreSanta": "{name}, du beschenkst",
     "event.budget": "Budget: {amount}",
     "event.date": "Geschenkaustausch: {date}",
-    "event.keepSecret": "Pssst! Nichts verraten 🤫",
+    "event.keepSecret": "Pssst, nichts verraten.",
     "event.hide": "Verbergen und schliessen",
 
     "wish.theirsHeading": "Geschenktipp von {name}",
@@ -315,8 +318,11 @@ const dict = {
     "admin.redrawDone": "Neue Namen gezogen. Sag allen, dass sie nochmals nachschauen sollen.",
 
     "nav.signIn": "Anmelden",
+    "chip.date": "Austausch",
+    "chip.budget": "Budget",
     "nav.dashboard": "← Meine Wichtel-Runden",
 
+    "home.eyebrow": "Weihnachten {year}",
     "home.title": "Wichteln mit Familie und Freunden",
     "home.create": "Konto erstellen",
     "home.signIn": "Anmelden",
@@ -412,7 +418,7 @@ const dict = {
     "error.bad_password": "Das aktuelle Passwort ist falsch.",
     "error.already_joined": "Dein Konto hat in dieser Wichtel-Runde schon einen Namen.",
     "error.account_claim": "Dieser Name ist mit einem Konto verknüpft. Melde dich mit diesem Konto an.",
-    "siteAdmin.link": "🔑 Website-Verwaltung",
+    "siteAdmin.link": "Website-Verwaltung",
     "siteAdmin.title": "Website-Verwaltung",
     "siteAdmin.lede": "Alle Wichtel-Runden und Konten auf dieser Website.",
     "siteAdmin.search": "Nach Name oder E-Mail suchen",
@@ -531,7 +537,12 @@ async function renderAccountNav() {
   const nav = document.getElementById("account-nav");
   if (!nav) return;
   const { user } = await getMe();
-  if (user) nav.replaceChildren(h("a", { href: "/account", class: "nav-link", title: user.email }, "👤 ", user.name));
+  if (user) {
+    nav.replaceChildren(h("a", { href: "/account", class: "nav-link", title: user.email },
+      h("span", { class: "avatar", "aria-hidden": "true" }, [...user.name][0].toUpperCase()),
+      h("span", { class: "nav-name" }, user.name),
+    ));
+  }
   else if (location.pathname !== "/login") nav.replaceChildren(h("a", { href: loginUrl(), class: "nav-link" }, t("nav.signIn")));
   else nav.replaceChildren();
 }
@@ -576,6 +587,15 @@ export function currencyName(code) {
   } catch {
     return code;
   }
+}
+
+// The little "Exchange · Thursday 24 December" / "Budget · £30" pills under a title.
+export function metaChips(ev) {
+  const chip = (label, value) => h("span", { class: "chip" }, h("span", { class: "chip-label" }, label), value);
+  const chips = [];
+  if (ev.date) chips.push(chip(t("chip.date"), formatDate(ev.date)));
+  if (ev.budget !== null && ev.budget !== undefined) chips.push(chip(t("chip.budget"), formatBudget(ev.budget, ev.currency)));
+  return chips.length ? h("div", { class: "event-meta" }, chips) : null;
 }
 
 export function formatBudget(n, currency = "CHF") {

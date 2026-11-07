@@ -1,5 +1,5 @@
 import {
-  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, copyField, eventIdFromPath, loginUrl,
+  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, copyField, eventIdFromPath, loginUrl, metaChips,
 } from "./app.js";
 
 const app = document.getElementById("app");
@@ -57,8 +57,8 @@ function participantRow(p) {
     h("td", {},
       h("strong", {}, p.name),
       h("div", { class: "status" }, h("span", { class: `dot ${tone}` }), label),
-      p.account ? h("div", { class: "status" }, "👤 ", t("admin.viaAccount")) : null,
-      p.hasWish ? h("div", { class: "status" }, "🎁 ", t("admin.hasWish")) : null,
+      p.account ? h("div", { class: "status" }, h("span", { class: "dot ring" }), t("admin.viaAccount")) : null,
+      p.hasWish ? h("div", { class: "status" }, h("span", { class: "dot gold" }), t("admin.hasWish")) : null,
     ),
     h("td", { class: "actions" },
       p.claimed
@@ -103,7 +103,7 @@ function drawCard() {
             h("li", { class: "admin-item" },
               h("div", {},
                 h("strong", {}, m.giver), " → ", h("strong", {}, m.receiver),
-                h("div", { class: "status" }, m.hint ? `🎁 ${m.giver}: “${m.hint}”` : t("admin.noHint", { name: m.giver })),
+                h("div", { class: "status" }, m.hint ? h("span", { class: "handwritten" }, `“${m.hint}”`) : t("admin.noHint", { name: m.giver })),
               ),
             ),
           ),
@@ -134,16 +134,13 @@ function render() {
 
   const done = d.participants.filter((p) => p.claimed && !p.stale).length;
   const total = d.participants.length;
-  const meta = [];
-  if (d.date) meta.push(h("span", { class: "chip" }, "📅 ", formatDate(d.date)));
-  if (d.budget !== null) meta.push(h("span", { class: "chip" }, "💰 ", formatBudget(d.budget, d.currency)));
 
   children.unshift(
     h("p", {}, h("a", { class: "btn link", href: "/" }, t("nav.dashboard"))),
     h("p", { class: "hint", style: "margin-bottom:4px" }, t("admin.heading")),
     h("h1", {}, d.name),
     d.owner ? h("p", { class: "hint" }, t("admin.organisedBy", { name: d.owner.name, email: d.owner.email })) : null,
-    meta.length ? h("div", { class: "event-meta" }, meta) : null,
+    metaChips(d),
   );
   if (state.notice) children.push(h("div", { class: "notice", role: "status" }, t(...state.notice)));
 

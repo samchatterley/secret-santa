@@ -9,7 +9,7 @@ const PORT = Number(process.env.PORT) || 8888;
 const PUBLIC = join(import.meta.dirname, "public");
 // e.g. ADMIN_EMAILS=you@example.com npm run dev
 const api = createApi(memoryAdapter(), { adminEmails: (process.env.ADMIN_EMAILS ?? "").split(",") });
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
