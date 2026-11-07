@@ -1,5 +1,5 @@
 import {
-  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, local, eventIdFromPath, loginUrl, metaChips, getLang,
+  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, local, eventIdFromPath, loginUrl, metaChips, getLang, holly,
 } from "./app.js";
 
 const app = document.getElementById("app");
@@ -332,6 +332,7 @@ function revealView() {
         h("div", { class: "postmark", "aria-hidden": "true" }, postmarkText(r)),
         h("div", { class: "label" }, t("event.youAreSanta", { name: r.you })),
         h("div", { class: "receiver" }, r.receiver),
+        holly("holly card-holly"),
       ),
     ),
   );

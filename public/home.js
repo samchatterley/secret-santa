@@ -1,5 +1,5 @@
 // Home: a welcome page when signed out, the dashboard of your Secret Santas when signed in.
-import { t, h, initPage, onLangChange, getMe, loginUrl, metaChips } from "./app.js";
+import { t, h, initPage, onLangChange, getMe, loginUrl, metaChips, christmasCountdown, holly } from "./app.js";
 
 const app = document.getElementById("app");
 let me = null;
@@ -7,7 +7,8 @@ let me = null;
 function landing() {
   return [
     h("div", { class: "hero" },
-      h("p", { class: "eyebrow" }, t("home.eyebrow", { year: new Date().getFullYear() })),
+      holly("holly hero-holly"),
+      h("p", { class: "eyebrow" }, christmasCountdown()),
       h("h1", {}, t("home.title")),
       h("p", { class: "lede" }, t("tagline")),
     ),
@@ -49,6 +50,7 @@ function eventCard(ev) {
 
 function dashboard() {
   return [
+    h("p", { class: "eyebrow" }, christmasCountdown()),
     h("h1", {}, t("dash.hello", { name: me.user.name })),
     h("p", { class: "lede" }, t("dash.lede")),
     ...(me.events.length ? me.events.map(eventCard) : [h("p", { class: "card hint" }, t("dash.empty"))]),

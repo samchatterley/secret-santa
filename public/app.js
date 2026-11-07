@@ -92,6 +92,13 @@ const dict = {
     "nav.dashboard": "← My Secret Santas",
 
     "home.eyebrow": "Christmas {year}",
+    "countdown.many": "{n} sleeps until Christmas",
+    "countdown.one": "One more sleep until Christmas",
+    "countdown.today": "Merry Christmas!",
+    "chip.countdown": "Countdown",
+    "chip.sleeps": "{n} sleeps",
+    "chip.sleep": "1 sleep",
+    "chip.today": "Today!",
     "home.title": "Secret Santa for family and friends",
     "home.create": "Create an account",
     "home.signIn": "Sign in",
@@ -323,6 +330,13 @@ const dict = {
     "nav.dashboard": "← Meine Wichtel-Runden",
 
     "home.eyebrow": "Weihnachten {year}",
+    "countdown.many": "Noch {n} Mal schlafen bis Weihnachten",
+    "countdown.one": "Nur noch einmal schlafen bis Weihnachten",
+    "countdown.today": "Frohe Weihnachten!",
+    "chip.countdown": "Countdown",
+    "chip.sleeps": "Noch {n} Mal schlafen",
+    "chip.sleep": "Noch einmal schlafen",
+    "chip.today": "Heute!",
     "home.title": "Wichteln mit Familie und Freunden",
     "home.create": "Konto erstellen",
     "home.signIn": "Anmelden",
@@ -589,11 +603,46 @@ export function currencyName(code) {
   }
 }
 
+// Whole days from today (local) until a YYYY-MM-DD date; negative once it has passed.
+export function daysUntil(isoDate) {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const today = new Date();
+  return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())) / 864e5);
+}
+
+// "47 sleeps until Christmas" (counting to the next 25 December).
+export function christmasCountdown() {
+  const now = new Date();
+  let year = now.getFullYear();
+  if (now.getMonth() === 11 && now.getDate() > 25) year += 1;
+  const n = daysUntil(`${year}-12-25`);
+  if (n === 0) return t("countdown.today");
+  return n === 1 ? t("countdown.one") : t("countdown.many", { n });
+}
+
+// A sprig of holly, for decoration.
+export function holly(className = "holly") {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = `<svg class="${className}" viewBox="0 0 64 40" aria-hidden="true">
+    <path d="M32 22C26 14 18 10 6 10c3 3 1 5 3 8-3 1-4 3-3 6 3-1 5 1 6 4 3-2 6-1 8 2 4-4 8-6 12-8z" fill="#2f6b4f"/>
+    <path d="M32 22c6-8 14-12 26-12-3 3-1 5-3 8 3 1 4 3 3 6-3-1-5 1-6 4-3-2-6-1-8 2-4-4-8-6-12-8z" fill="#3b7d5c"/>
+    <path d="M31 21C24 16 16 13 9 12M33 21c7-5 15-8 22-9" stroke="#1f4b37" stroke-width="1" fill="none" opacity=".6"/>
+    <circle cx="28.5" cy="25" r="4.2" fill="#b8322a"/><circle cx="35.5" cy="25" r="4.2" fill="#c63d31"/><circle cx="32" cy="30.5" r="4.2" fill="#a92b24"/>
+    <circle cx="27.3" cy="23.6" r="1.1" fill="#fff" opacity=".7"/><circle cx="34.3" cy="23.6" r="1.1" fill="#fff" opacity=".7"/><circle cx="30.8" cy="29.1" r="1.1" fill="#fff" opacity=".7"/>
+  </svg>`;
+  return tpl.content.firstElementChild;
+}
+
 // The little "Exchange · Thursday 24 December" / "Budget · £30" pills under a title.
 export function metaChips(ev) {
   const chip = (label, value) => h("span", { class: "chip" }, h("span", { class: "chip-label" }, label), value);
   const chips = [];
   if (ev.date) chips.push(chip(t("chip.date"), formatDate(ev.date)));
+  const days = ev.date ? daysUntil(ev.date) : -1;
+  if (days >= 0) {
+    const label = days === 0 ? t("chip.today") : days === 1 ? t("chip.sleep") : t("chip.sleeps", { n: days });
+    chips.push(chip(t("chip.countdown"), label));
+  }
   if (ev.budget !== null && ev.budget !== undefined) chips.push(chip(t("chip.budget"), formatBudget(ev.budget, ev.currency)));
   return chips.length ? h("div", { class: "event-meta" }, chips) : null;
 }
