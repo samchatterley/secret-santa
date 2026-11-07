@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Secret Santa</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/"><span class="mark">🎁</span><span data-i18n="appTitle">Secret Santa</span></a>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="de">DE</button>
+      </div>
+    </header>
+
+    <main id="setup">
+      <h1 data-i18n="create.heading"></h1>
+      <p class="lede" data-i18n="tagline"></p>
+
+      <form id="form" novalidate>
+        <section class="card">
+          <div class="field">
+            <label for="name" data-i18n="field.name"></label>
+            <input id="name" type="text" maxlength="80" required data-i18n-placeholder="field.namePlaceholder">
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="budget" data-i18n="field.budget"></label>
+              <input id="budget" type="number" min="0" max="10000" step="1" inputmode="numeric" placeholder="50">
+            </div>
+            <div class="field">
+              <label for="date" data-i18n="field.date"></label>
+              <input id="date" type="date">
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="message" data-i18n="field.message"></label>
+            <textarea id="message" maxlength="500" data-i18n-placeholder="field.messagePlaceholder"></textarea>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="people.heading"></h2>
+          <p class="hint" data-i18n="people.hint"></p>
+          <div id="people"></div>
+          <button type="button" class="btn link" id="add-person" data-i18n="people.add"></button>
+        </section>
+
+        <section class="card">
+          <h2 data-i18n="rules.heading"></h2>
+          <p class="hint" data-i18n="rules.hint"></p>
+          <div id="rules"></div>
+          <button type="button" class="btn link" id="add-rule" data-i18n="rules.add"></button>
+        </section>
+
+        <div id="form-error" class="error" role="alert" hidden></div>
+        <button type="submit" class="btn block" id="submit" data-i18n="submit"></button>
+      </form>
+
+      <section class="card" id="my-events-card" hidden style="margin-top:24px">
+        <h2 data-i18n="myEvents"></h2>
+        <ul class="my-events" id="my-events"></ul>
+      </section>
+    </main>
+
+    <main id="done" hidden></main>
+  </div>
+  <script type="module" src="/create.js"></script>
+</body>
+</html>
