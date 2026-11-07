@@ -1,4 +1,6 @@
-import { t, h, api, errorText, initPage, onLangChange, copyField, local, ApiError } from "./app.js";
+import {
+  t, h, api, errorText, initPage, onLangChange, copyField, local, ApiError, CURRENCIES, currencyName, getMe, loginUrl,
+} from "./app.js";
 
 const $ = (id) => document.getElementById(id);
 const peopleEl = $("people");
@@ -114,6 +116,7 @@ async function submit(e) {
   const body = {
     name: $("name").value,
     budget: $("budget").value,
+    currency: $("currency").value,
     date: $("date").value,
     message: $("message").value,
     participants: filled.map((p) => p.name.trim()),
@@ -124,16 +127,12 @@ async function submit(e) {
   btn.disabled = true;
   btn.textContent = t("drawing");
   try {
-    const { id, adminKey } = await api("events", { method: "POST", body });
-    created = {
-      id,
-      name: body.name.trim(),
-      shareUrl: `${location.origin}/e/${id}`,
-      adminUrl: `${location.origin}/e/${id}/admin#k=${adminKey}`,
-    };
-    local.set("ss:events", [{ ...created, createdAt: Date.now() }, ...local.get("ss:events", [])].slice(0, 20));
+    const { id } = await api("events", { method: "POST", body });
+    created = { id, name: body.name.trim(), shareUrl: `${location.origin}/e/${id}` };
     renderDone();
   } catch (err) {
+    // Session ran out while filling in the form: sign in and come back.
+    if (err.code === "sign_in_required") return location.assign(loginUrl());
     showError(err instanceof ApiError ? errorText(err) : t("error.generic"));
   } finally {
     btn.disabled = false;
@@ -155,29 +154,35 @@ function renderDone() {
       h("p", { class: "hint" }, t("created.shareHint")),
     ),
     h("section", { class: "card" },
-      h("h2", {}, t("created.admin")),
-      copyField(created.adminUrl),
-      h("p", { class: "hint" }, t("created.adminHint")),
-      h("a", { class: "btn secondary", href: created.adminUrl }, t("created.openAdmin")),
+      h("h2", {}, t("created.next")),
+      h("p", { class: "hint" }, t("created.nextHint")),
+      h("div", { class: "row btn-row" },
+        h("a", { class: "btn", href: `/e/${created.id}` }, t("created.join")),
+        h("a", { class: "btn secondary", href: `/e/${created.id}/admin` }, t("created.openAdmin")),
+      ),
     ),
-    h("p", { class: "center" }, h("a", { class: "btn link", href: "/" }, t("home"))),
+    h("p", { class: "center" }, h("a", { class: "btn link", href: "/" }, t("nav.dashboard"))),
   );
   window.scrollTo(0, 0);
 }
 
-function renderMyEvents() {
-  const events = local.get("ss:events", []);
-  $("my-events-card").hidden = events.length === 0;
-  $("my-events").replaceChildren(
-    ...events.map((ev) =>
-      h("li", {}, h("span", {}, ev.name), h("a", { href: ev.adminUrl, class: "btn link" }, t("admin.heading"))),
-    ),
+function renderCurrencies() {
+  const select = $("currency");
+  const current = select.value || local.get("ss:currency", "CHF");
+  select.setAttribute("aria-label", t("field.currency"));
+  select.replaceChildren(
+    ...CURRENCIES.map((code) => h("option", { value: code, selected: code === current }, `${code} – ${currencyName(code)}`)),
   );
 }
 
 initPage();
+renderCurrencies();
+$("currency").addEventListener("change", (e) => local.set("ss:currency", e.target.value));
 for (let i = 0; i < 3; i++) addPerson();
-renderMyEvents();
+getMe().then(({ user }) => {
+  if (!user) return location.replace(loginUrl());
+  if (!created) $("setup").hidden = false;
+});
 $("add-person").addEventListener("click", () => addPerson(true));
 $("add-rule").addEventListener("click", () => {
   rules.push({ key: ++seq, a: "", b: "" });
@@ -185,8 +190,8 @@ $("add-rule").addEventListener("click", () => {
 });
 $("form").addEventListener("submit", submit);
 onLangChange(() => {
+  renderCurrencies();
   renderPeople();
-  renderMyEvents();
   renderDone();
   if (!errorEl.hidden) errorEl.hidden = true;
 });

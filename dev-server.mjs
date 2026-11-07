@@ -7,7 +7,8 @@ import { createApi, memoryAdapter } from "./lib/api.mjs";
 
 const PORT = Number(process.env.PORT) || 8888;
 const PUBLIC = join(import.meta.dirname, "public");
-const api = createApi(memoryAdapter());
+// e.g. ADMIN_EMAILS=you@example.com npm run dev
+const api = createApi(memoryAdapter(), { adminEmails: (process.env.ADMIN_EMAILS ?? "").split(",") });
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
 
 createServer(async (req, res) => {
@@ -32,6 +33,7 @@ createServer(async (req, res) => {
   if (/^\/e\/[^/]+\/admin\/?$/.test(path)) path = "/admin.html";
   else if (/^\/e\/[^/]+\/?$/.test(path)) path = "/event.html";
   else if (path === "/") path = "/index.html";
+  else if (/^\/(new|login|account|site-admin)\/?$/.test(path)) path = `/${path.replace(/\//g, "")}.html`;
 
   const file = normalize(join(PUBLIC, path));
   if (!file.startsWith(PUBLIC)) return void res.writeHead(403).end();

@@ -1,11 +1,9 @@
 import {
-  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, copyField, eventIdFromPath,
+  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, copyField, eventIdFromPath, loginUrl,
 } from "./app.js";
 
 const app = document.getElementById("app");
 const id = eventIdFromPath();
-// The key lives in the URL fragment so it is never sent to the server in logs or referrers.
-const adminKey = new URLSearchParams(location.hash.slice(1)).get("k");
 
 const state = {
   data: null,
@@ -13,6 +11,8 @@ const state = {
   notice: null, // [key, vars]
   confirmReset: null, // participant id awaiting confirmation
   confirmRedraw: false,
+  confirmDelete: false,
+  draw: null, // site admins only: { matches: [{ giver, receiver, hint }] } once revealed
   busy: false,
 };
 
@@ -22,9 +22,9 @@ function set(patch) {
 }
 
 async function load() {
-  if (!id || !adminKey) return set({ error: new ApiError(id ? "noKey" : "not_found") });
+  if (!id) return set({ error: new ApiError("not_found") });
   try {
-    set({ data: await api(`events/${id}/admin`, { adminKey }) });
+    set({ data: await api(`events/${id}/admin`) });
   } catch (err) {
     set({ error: err });
   }
@@ -33,11 +33,13 @@ async function load() {
 async function action(path, body, notice) {
   set({ busy: true, notice: null });
   try {
-    await api(`events/${id}/admin/${path}`, { method: "POST", body, adminKey });
-    const data = await api(`events/${id}/admin`, { adminKey });
-    set({ busy: false, data, notice, confirmReset: null, confirmRedraw: false, error: null });
+    await api(`events/${id}/admin/${path}`, { method: "POST", body });
+    if (path === "delete") return location.replace("/");
+    state.draw = null; // a redraw or reset may have changed it
+    const data = await api(`events/${id}/admin`);
+    set({ busy: false, data, notice, confirmReset: null, confirmRedraw: false, confirmDelete: false, error: null });
   } catch (err) {
-    set({ busy: false, error: err, confirmReset: null, confirmRedraw: false });
+    set({ busy: false, error: err, confirmReset: null, confirmRedraw: false, confirmDelete: false });
   }
 }
 
@@ -55,6 +57,7 @@ function participantRow(p) {
     h("td", {},
       h("strong", {}, p.name),
       h("div", { class: "status" }, h("span", { class: `dot ${tone}` }), label),
+      p.account ? h("div", { class: "status" }, "👤 ", t("admin.viaAccount")) : null,
       p.hasWish ? h("div", { class: "status" }, "🎁 ", t("admin.hasWish")) : null,
     ),
     h("td", { class: "actions" },
@@ -73,10 +76,41 @@ function participantRow(p) {
           : h("button", {
               type: "button",
               class: "btn secondary small",
-              onclick: () => set({ confirmReset: p.id, confirmRedraw: false }),
-            }, t("admin.reset"))
+              onclick: () => set({ confirmReset: p.id, confirmRedraw: false, confirmDelete: false }),
+            }, t(p.account ? "admin.unlink" : "admin.reset"))
         : null,
     ),
+  );
+}
+
+async function toggleDraw() {
+  if (state.draw) return set({ draw: null });
+  set({ busy: true });
+  try {
+    set({ busy: false, draw: await api(`events/${id}/admin/draw`), error: null });
+  } catch (err) {
+    set({ busy: false, error: err });
+  }
+}
+
+function drawCard() {
+  return h("section", { class: "card" },
+    h("h2", {}, t("admin.drawHeading")),
+    h("p", { class: "hint" }, t("admin.drawHint")),
+    state.draw
+      ? h("ul", { class: "admin-list" },
+          state.draw.matches.map((m) =>
+            h("li", { class: "admin-item" },
+              h("div", {},
+                h("strong", {}, m.giver), " → ", h("strong", {}, m.receiver),
+                h("div", { class: "status" }, m.hint ? `🎁 ${m.giver}: “${m.hint}”` : t("admin.noHint", { name: m.giver })),
+              ),
+            ),
+          ),
+        )
+      : null,
+    h("button", { type: "button", class: "btn secondary", disabled: state.busy, onclick: toggleDraw },
+      t(state.draw ? "admin.hideDraw" : "admin.showDraw")),
   );
 }
 
@@ -86,7 +120,10 @@ function render() {
 
   if (state.error) {
     const err = state.error;
-    children.push(h("div", { class: "error", role: "alert" }, err.code === "noKey" ? t("admin.noKey") : errorText(err)));
+    children.push(h("div", { class: "error", role: "alert" }, errorText(err)));
+    if (err.code === "sign_in_required") {
+      children.push(h("p", {}, t("admin.signIn")), h("a", { class: "btn", href: loginUrl() }, t("nav.signIn")));
+    }
   }
 
   if (!d) {
@@ -99,11 +136,13 @@ function render() {
   const total = d.participants.length;
   const meta = [];
   if (d.date) meta.push(h("span", { class: "chip" }, "📅 ", formatDate(d.date)));
-  if (d.budget !== null) meta.push(h("span", { class: "chip" }, "💰 CHF ", formatBudget(d.budget)));
+  if (d.budget !== null) meta.push(h("span", { class: "chip" }, "💰 ", formatBudget(d.budget, d.currency)));
 
   children.unshift(
+    h("p", {}, h("a", { class: "btn link", href: "/" }, t("nav.dashboard"))),
     h("p", { class: "hint", style: "margin-bottom:4px" }, t("admin.heading")),
     h("h1", {}, d.name),
+    d.owner ? h("p", { class: "hint" }, t("admin.organisedBy", { name: d.owner.name, email: d.owner.email })) : null,
     meta.length ? h("div", { class: "event-meta" }, meta) : null,
   );
   if (state.notice) children.push(h("div", { class: "notice", role: "status" }, t(...state.notice)));
@@ -118,13 +157,14 @@ function render() {
       h("div", { class: "progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": done },
         h("div", { style: `width:${(done / total) * 100}%` }),
       ),
-      h("p", { class: "hint" }, t("admin.privacy")),
+      d.canSeeDraw ? null : h("p", { class: "hint" }, t("admin.privacy")),
       h("div", { class: "table-wrap" },
         h("table", {},
           h("tbody", {}, d.participants.map(participantRow)),
         ),
       ),
     ),
+    d.canSeeDraw ? drawCard() : null,
     h("section", { class: "card" },
       h("h2", {}, t("admin.redrawHeading")),
       h("p", { class: "hint" }, t("admin.redrawHint")),
@@ -141,8 +181,27 @@ function render() {
         : h("button", {
             type: "button",
             class: "btn secondary",
-            onclick: () => set({ confirmRedraw: true, confirmReset: null }),
+            onclick: () => set({ confirmRedraw: true, confirmReset: null, confirmDelete: false }),
           }, t("admin.redraw")),
+    ),
+    h("section", { class: "card" },
+      h("h2", {}, t("admin.deleteHeading")),
+      h("p", { class: "hint" }, t("admin.deleteHint")),
+      state.confirmDelete
+        ? h("div", { class: "row" },
+            h("button", {
+              type: "button",
+              class: "btn danger",
+              disabled: state.busy,
+              onclick: () => action("delete", {}, null),
+            }, t("admin.confirmDelete")),
+            h("button", { type: "button", class: "btn link", onclick: () => set({ confirmDelete: false }) }, t("cancel")),
+          )
+        : h("button", {
+            type: "button",
+            class: "btn secondary",
+            onclick: () => set({ confirmDelete: true, confirmRedraw: false, confirmReset: null }),
+          }, t("admin.delete")),
     ),
   );
 

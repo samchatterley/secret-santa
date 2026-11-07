@@ -3,7 +3,7 @@
 const dict = {
   en: {
     appTitle: "Secret Santa",
-    tagline: "Draw names for the family gift exchange, and nobody can peek.",
+    tagline: "Draw names for your gift exchange, and nobody can peek.",
     loading: "Loading…",
     copy: "Copy",
     copied: "Copied!",
@@ -14,7 +14,8 @@ const dict = {
     "create.heading": "Set up your gift exchange",
     "field.name": "Event name",
     "field.namePlaceholder": "Family Christmas 2026",
-    "field.budget": "Gift budget (CHF)",
+    "field.budget": "Gift budget",
+    "field.currency": "Currency",
     "field.date": "Exchange date",
     "field.message": "Message for everyone (optional)",
     "field.messagePlaceholder": "e.g. We'll swap gifts after dinner on Christmas Eve!",
@@ -32,14 +33,10 @@ const dict = {
     drawing: "Drawing…",
 
     "created.heading": "Names drawn! 🎉",
-    "created.share": "Share this link with the family",
+    "created.share": "Share this link with everyone taking part",
     "created.shareHint":
       "Send it on WhatsApp or by email. Everyone picks their name, chooses a PIN and sees who they're buying for.",
-    "created.admin": "Your organiser link",
-    "created.adminHint":
-      "Keep this one to yourself. It shows who has opened their match and lets you reset forgotten PINs. It never shows who drew whom.",
     "created.openAdmin": "Open organiser page",
-    myEvents: "Events you've created on this device",
 
     "event.whoAreYou": "Who are you?",
     "event.pinSet": "PIN set",
@@ -56,7 +53,7 @@ const dict = {
     "event.forgot": "Forgot your PIN? Ask the organiser to reset it.",
     "event.tapToOpen": "Tap to open",
     "event.youAreSanta": "{name}, you're the Secret Santa for",
-    "event.budget": "Budget: CHF {amount}",
+    "event.budget": "Budget: {amount}",
     "event.date": "Gift exchange: {date}",
     "event.keepSecret": "Shh! Keep it secret 🤫",
     "event.hide": "Hide and close",
@@ -72,7 +69,7 @@ const dict = {
 
     "admin.heading": "Organiser page",
     "admin.privacy": "This page never shows who drew whom, so you can take part too.",
-    "admin.shareLink": "Link for the family",
+    "admin.shareLink": "Link to share",
     "admin.progress": "{done} of {total} have seen their match",
     "admin.waiting": "Not opened yet",
     "admin.opened": "Opened {date}",
@@ -81,15 +78,131 @@ const dict = {
     "admin.hasWish": "Gift hint added",
     "admin.reset": "Reset PIN",
     "admin.confirmReset": "Sure? Reset",
-    "admin.resetDone": "PIN reset for {name}. They can now choose a new one.",
+    "admin.resetDone": "Reset {name}. They can pick their name again.",
     "admin.redrawHeading": "Redraw names",
     "admin.redrawHint":
       "Draws new matches for everyone. Anyone who already saw their match will need to look again. Only use this if something went wrong.",
     "admin.redraw": "Redraw names",
     "admin.confirmRedraw": "Yes, redraw for everyone",
     "admin.redrawDone": "New names drawn. Tell everyone to check their match again.",
-    "admin.noKey": "This organiser link is incomplete. Use the full link you saved when you created the event.",
 
+    "nav.signIn": "Sign in",
+    "nav.dashboard": "← My Secret Santas",
+
+    "home.title": "Secret Santa for family and friends",
+    "home.create": "Create an account",
+    "home.signIn": "Sign in",
+    "home.gotLink": "Got a link from someone? Just open it. You don't need an account to take part.",
+    "home.why1": "Run as many as you like: one for the family, one for friends.",
+    "home.why2": "Everyone only sees who they're buying for. Not even the organiser can peek.",
+    "home.why3": "Leave a gift hint for whoever draws you.",
+    "dash.hello": "Hi {name}",
+    "dash.lede": "Your Secret Santas",
+    "dash.new": "+ Start a new Secret Santa",
+    "dash.empty":
+      "Nothing here yet. Start a Secret Santa, or open a link someone sent you and join with your account. It'll show up here.",
+    "dash.organiser": "You're organising",
+    "dash.youAre": "You're {name}",
+    "dash.notJoined": "You haven't picked your name yet",
+    "dash.seeMatch": "See who I'm buying for",
+    "dash.pickName": "Pick my name",
+    "dash.manage": "Organiser page",
+
+    "auth.signInTitle": "Sign in",
+    "auth.signUpTitle": "Create your account",
+    "auth.recoverTitle": "Reset your password",
+    "auth.email": "Email",
+    "auth.password": "Password",
+    "auth.newPassword": "New password",
+    "auth.passwordHint": "At least 8 characters.",
+    "auth.displayName": "Your name",
+    "auth.displayNameHint": "Just for greeting you. You pick your name in each Secret Santa separately.",
+    "auth.signInBtn": "Sign in",
+    "auth.signUpBtn": "Create account",
+    "auth.recoverBtn": "Reset password",
+    "auth.toSignUp": "New here? Create an account",
+    "auth.toSignIn": "Already have an account? Sign in",
+    "auth.forgot": "Forgot your password?",
+    "auth.recoveryCode": "Recovery code",
+    "auth.recoverHint": "Enter the recovery code you saved when you created your account.",
+    "auth.privacy": "Your email is only used to sign you in. We never send you anything.",
+    "auth.codeTitle": "Save your recovery code",
+    "auth.codeHint":
+      "If you forget your password, this code is the only way back into your account. Write it down or save it in your notes. It won't be shown again.",
+    "auth.codeSaved": "I've saved it, continue",
+
+    "account.title": "Your account",
+    "account.signedInAs": "Signed in as {email}",
+    "account.changePassword": "Change password",
+    "account.currentPassword": "Current password",
+    "account.save": "Save new password",
+    "account.passwordChanged": "Password changed.",
+    "account.recoveryHeading": "Recovery code",
+    "account.recoveryHint": "Lost your recovery code? Make a new one. The old one stops working.",
+    "account.newCode": "Make a new recovery code",
+    "account.signOut": "Sign out",
+
+    "created.next": "Taking part yourself?",
+    "created.nextHint": "Open the link and pick your name. You'll find this Secret Santa and its organiser page on your dashboard any time.",
+    "created.join": "Pick my name",
+
+    "event.signedInAs": "Signed in as {name}",
+    "event.signInPrompt": "Have an account? Sign in to keep all your Secret Santas in one place.",
+    "event.joined": "Joined",
+    "event.joinTitle": "Hi {name}!",
+    "event.joinHint":
+      "Join with your account ({email}). You'll find your match and gift hints on your dashboard, on any device.",
+    "event.joinBtn": "Join as {name}",
+    "event.usePin": "Setting this up for someone else? Use a PIN instead",
+    "event.orSignIn": "Or sign in to save this to your account",
+    "event.accountTitle": "{name} has joined with an account",
+    "event.accountHint": "Sign in as {name} to see the match. If that wasn't you, ask the organiser to reset this name.",
+    "event.accountWrong": "You're signed in as {email}, which isn't {name}'s account.",
+    "event.linkHeading": "Save to your account",
+    "event.linkHint": "Signed in as {email}. Link {name} to your account so you won't need the PIN any more.",
+    "event.linkBtn": "Save to my account",
+    "event.linked": "Saved! You'll find this on your dashboard.",
+    "event.manage": "Organiser page",
+
+    "admin.signIn": "Sign in with the account that created this Secret Santa.",
+    "admin.viaAccount": "Joined with an account",
+    "admin.unlink": "Unlink account",
+    "admin.deleteHeading": "Delete this Secret Santa",
+    "admin.deleteHint": "Removes it for everyone, including the draw and all gift hints. This can't be undone.",
+    "admin.delete": "Delete",
+    "admin.confirmDelete": "Yes, delete it for everyone",
+
+    "error.sign_in_required": "Please sign in first.",
+    "error.bad_credentials": "Wrong email or password.",
+    "error.too_many_attempts": "Too many wrong attempts. Try again in 15 minutes.",
+    "error.email_taken": "There's already an account with this email. Try signing in.",
+    "error.invalid_email": "Please enter a valid email address.",
+    "error.invalid_display_name": "Please enter your name (up to 40 characters).",
+    "error.weak_password": "The password needs at least {min} characters.",
+    "error.bad_recovery": "That email and recovery code don't match.",
+    "error.bad_password": "Your current password is wrong.",
+    "error.already_joined": "Your account already has a name in this Secret Santa.",
+    "error.account_claim": "This name is linked to an account. Sign in with that account to see it.",
+    "siteAdmin.link": "🔑 Site admin",
+    "siteAdmin.title": "Site admin",
+    "siteAdmin.lede": "Every Secret Santa and account on this site.",
+    "siteAdmin.search": "Search by name or email",
+    "siteAdmin.events": "Secret Santas ({n})",
+    "siteAdmin.users": "Accounts ({n})",
+    "siteAdmin.by": "By {name} ({email})",
+    "siteAdmin.noOwner": "Organiser's account no longer exists",
+    "siteAdmin.joined": "{joined} of {people} have picked their name",
+    "siteAdmin.open": "Open",
+    "siteAdmin.since": "Joined {date}",
+    "siteAdmin.organising": "Organising {n}",
+    "siteAdmin.none": "Nothing found.",
+    "admin.organisedBy": "Organised by {name} ({email})",
+    "admin.drawHeading": "All matches",
+    "admin.drawHint":
+      "Only site admins can see this. If you're taking part, opening it spoils your own surprise.",
+    "admin.showDraw": "Show all matches",
+    "admin.hideDraw": "Hide matches",
+    "admin.noHint": "{name} hasn't added a hint",
     "error.invalid_name": "Please give the event a name.",
     "error.too_few": "You need at least 3 people.",
     "error.too_many": "The maximum is 50 people.",
@@ -109,15 +222,16 @@ const dict = {
     "error.not_claimed": "No PIN has been set for this name yet.",
     "error.invalid_pin": "The PIN must be 4 to 8 digits.",
     "error.pin_mismatch": "The PINs don't match.",
-    "error.unauthorized": "This organiser link isn't valid.",
+    "error.unauthorized": "Only the organiser can open this page.",
     "error.invalid_wish": "Please enter your hint as text.",
     "error.wish_too_long": "The hint can be up to {max} characters.",
+    "error.invalid_currency": "Please choose a currency from the list.",
     "error.generic": "Something went wrong. Please try again.",
   },
   // Swiss Standard German: "ss" instead of "ß".
   de: {
     appTitle: "Wichteln",
-    tagline: "Namen fürs Familien-Wichteln ziehen, ohne dass jemand spicken kann.",
+    tagline: "Namen für euren Geschenkaustausch ziehen, ohne dass jemand spicken kann.",
     loading: "Wird geladen…",
     copy: "Kopieren",
     copied: "Kopiert!",
@@ -128,7 +242,8 @@ const dict = {
     "create.heading": "Wichteln einrichten",
     "field.name": "Name des Anlasses",
     "field.namePlaceholder": "Familienweihnacht 2026",
-    "field.budget": "Geschenkbudget (CHF)",
+    "field.budget": "Geschenkbudget",
+    "field.currency": "Währung",
     "field.date": "Datum des Geschenkaustauschs",
     "field.message": "Nachricht an alle (optional)",
     "field.messagePlaceholder": "z. B. Wir tauschen die Geschenke an Heiligabend nach dem Essen aus!",
@@ -146,14 +261,10 @@ const dict = {
     drawing: "Wird gezogen…",
 
     "created.heading": "Namen gezogen! 🎉",
-    "created.share": "Diesen Link mit der Familie teilen",
+    "created.share": "Diesen Link mit allen teilen, die mitmachen",
     "created.shareHint":
       "Per WhatsApp oder E-Mail verschicken. Alle wählen ihren Namen, legen eine PIN fest und sehen, wen sie beschenken.",
-    "created.admin": "Dein Organisations-Link",
-    "created.adminHint":
-      "Diesen Link behältst du für dich. Damit siehst du, wer schon nachgeschaut hat, und kannst vergessene PINs zurücksetzen. Wer wen gezogen hat, zeigt er nie an.",
     "created.openAdmin": "Organisationsseite öffnen",
-    myEvents: "Deine Anlässe auf diesem Gerät",
 
     "event.whoAreYou": "Wer bist du?",
     "event.pinSet": "PIN festgelegt",
@@ -170,7 +281,7 @@ const dict = {
     "event.forgot": "PIN vergessen? Wer das Wichteln organisiert, kann sie zurücksetzen.",
     "event.tapToOpen": "Zum Öffnen tippen",
     "event.youAreSanta": "{name}, du beschenkst",
-    "event.budget": "Budget: CHF {amount}",
+    "event.budget": "Budget: {amount}",
     "event.date": "Geschenkaustausch: {date}",
     "event.keepSecret": "Pssst! Nichts verraten 🤫",
     "event.hide": "Verbergen und schliessen",
@@ -186,7 +297,7 @@ const dict = {
 
     "admin.heading": "Organisationsseite",
     "admin.privacy": "Diese Seite zeigt nie an, wer wen gezogen hat. Du kannst also selbst mitmachen.",
-    "admin.shareLink": "Link für die Familie",
+    "admin.shareLink": "Link zum Teilen",
     "admin.progress": "{done} von {total} haben schon nachgeschaut",
     "admin.waiting": "Noch nicht geöffnet",
     "admin.opened": "Geöffnet am {date}",
@@ -195,16 +306,132 @@ const dict = {
     "admin.hasWish": "Geschenktipp hinterlassen",
     "admin.reset": "PIN zurücksetzen",
     "admin.confirmReset": "Sicher? Zurücksetzen",
-    "admin.resetDone": "PIN für {name} zurückgesetzt. Jetzt kann eine neue gewählt werden.",
+    "admin.resetDone": "{name} zurückgesetzt. Der Name kann jetzt neu gewählt werden.",
     "admin.redrawHeading": "Neu ziehen",
     "admin.redrawHint":
       "Zieht für alle neue Namen. Wer schon nachgeschaut hat, muss nochmals nachschauen. Nur verwenden, wenn etwas schiefgelaufen ist.",
     "admin.redraw": "Neu ziehen",
     "admin.confirmRedraw": "Ja, für alle neu ziehen",
     "admin.redrawDone": "Neue Namen gezogen. Sag allen, dass sie nochmals nachschauen sollen.",
-    "admin.noKey":
-      "Dieser Organisations-Link ist unvollständig. Verwende den vollständigen Link, den du beim Erstellen gespeichert hast.",
 
+    "nav.signIn": "Anmelden",
+    "nav.dashboard": "← Meine Wichtel-Runden",
+
+    "home.title": "Wichteln mit Familie und Freunden",
+    "home.create": "Konto erstellen",
+    "home.signIn": "Anmelden",
+    "home.gotLink": "Hast du einen Link bekommen? Einfach öffnen. Zum Mitmachen brauchst du kein Konto.",
+    "home.why1": "So viele Runden, wie du willst: eine für die Familie, eine für Freunde.",
+    "home.why2": "Alle sehen nur, wen sie beschenken. Nicht einmal wer organisiert, kann spicken.",
+    "home.why3": "Hinterlasse deinem Wichtel einen Geschenktipp.",
+    "dash.hello": "Hallo {name}",
+    "dash.lede": "Deine Wichtel-Runden",
+    "dash.new": "+ Neue Wichtel-Runde starten",
+    "dash.empty":
+      "Noch nichts da. Starte eine Wichtel-Runde oder öffne einen Link, den du bekommen hast, und mach mit deinem Konto mit. Sie erscheint dann hier.",
+    "dash.organiser": "Du organisierst",
+    "dash.youAre": "Du bist {name}",
+    "dash.notJoined": "Du hast deinen Namen noch nicht gewählt",
+    "dash.seeMatch": "Zeigen, wen ich beschenke",
+    "dash.pickName": "Meinen Namen wählen",
+    "dash.manage": "Organisationsseite",
+
+    "auth.signInTitle": "Anmelden",
+    "auth.signUpTitle": "Konto erstellen",
+    "auth.recoverTitle": "Passwort zurücksetzen",
+    "auth.email": "E-Mail",
+    "auth.password": "Passwort",
+    "auth.newPassword": "Neues Passwort",
+    "auth.passwordHint": "Mindestens 8 Zeichen.",
+    "auth.displayName": "Dein Name",
+    "auth.displayNameHint": "Nur für die Begrüssung. In jeder Wichtel-Runde wählst du deinen Namen separat.",
+    "auth.signInBtn": "Anmelden",
+    "auth.signUpBtn": "Konto erstellen",
+    "auth.recoverBtn": "Passwort zurücksetzen",
+    "auth.toSignUp": "Neu hier? Konto erstellen",
+    "auth.toSignIn": "Schon ein Konto? Anmelden",
+    "auth.forgot": "Passwort vergessen?",
+    "auth.recoveryCode": "Wiederherstellungscode",
+    "auth.recoverHint": "Gib den Wiederherstellungscode ein, den du beim Erstellen des Kontos gespeichert hast.",
+    "auth.privacy": "Deine E-Mail-Adresse dient nur zum Anmelden. Wir schicken dir nie etwas.",
+    "auth.codeTitle": "Speichere deinen Wiederherstellungscode",
+    "auth.codeHint":
+      "Falls du dein Passwort vergisst, kommst du nur mit diesem Code wieder in dein Konto. Schreib ihn auf oder speichere ihn in deinen Notizen. Er wird nicht nochmals angezeigt.",
+    "auth.codeSaved": "Gespeichert, weiter",
+
+    "account.title": "Dein Konto",
+    "account.signedInAs": "Angemeldet als {email}",
+    "account.changePassword": "Passwort ändern",
+    "account.currentPassword": "Aktuelles Passwort",
+    "account.save": "Neues Passwort speichern",
+    "account.passwordChanged": "Passwort geändert.",
+    "account.recoveryHeading": "Wiederherstellungscode",
+    "account.recoveryHint": "Code verloren? Erstelle einen neuen. Der alte funktioniert dann nicht mehr.",
+    "account.newCode": "Neuen Code erstellen",
+    "account.signOut": "Abmelden",
+
+    "created.next": "Machst du selbst mit?",
+    "created.nextHint": "Öffne den Link und wähle deinen Namen. Diese Runde und ihre Organisationsseite findest du jederzeit in deiner Übersicht.",
+    "created.join": "Meinen Namen wählen",
+
+    "event.signedInAs": "Angemeldet als {name}",
+    "event.signInPrompt": "Hast du ein Konto? Melde dich an, dann hast du alle Wichtel-Runden an einem Ort.",
+    "event.joined": "Dabei",
+    "event.joinTitle": "Hallo {name}!",
+    "event.joinHint":
+      "Mach mit deinem Konto ({email}) mit. Wen du beschenkst und die Geschenktipps findest du dann in deiner Übersicht, auf jedem Gerät.",
+    "event.joinBtn": "Als {name} mitmachen",
+    "event.usePin": "Für jemand anderen? Stattdessen eine PIN verwenden",
+    "event.orSignIn": "Oder melde dich an, um es in deinem Konto zu speichern",
+    "event.accountTitle": "{name} macht mit einem Konto mit",
+    "event.accountHint":
+      "Melde dich als {name} an, um nachzuschauen. Falls das nicht du warst: Wer das Wichteln organisiert, kann den Namen zurücksetzen.",
+    "event.accountWrong": "Du bist als {email} angemeldet. Das ist nicht das Konto von {name}.",
+    "event.linkHeading": "In deinem Konto speichern",
+    "event.linkHint": "Angemeldet als {email}. Verknüpfe {name} mit deinem Konto, dann brauchst du die PIN nicht mehr.",
+    "event.linkBtn": "In meinem Konto speichern",
+    "event.linked": "Gespeichert! Du findest es jetzt in deiner Übersicht.",
+    "event.manage": "Organisationsseite",
+
+    "admin.signIn": "Melde dich mit dem Konto an, das diese Wichtel-Runde erstellt hat.",
+    "admin.viaAccount": "Mit Konto dabei",
+    "admin.unlink": "Konto lösen",
+    "admin.deleteHeading": "Wichtel-Runde löschen",
+    "admin.deleteHint": "Entfernt sie für alle, inklusive Ziehung und Geschenktipps. Das lässt sich nicht rückgängig machen.",
+    "admin.delete": "Löschen",
+    "admin.confirmDelete": "Ja, für alle löschen",
+
+    "error.sign_in_required": "Bitte zuerst anmelden.",
+    "error.bad_credentials": "E-Mail oder Passwort falsch.",
+    "error.too_many_attempts": "Zu viele falsche Versuche. Bitte in 15 Minuten nochmals versuchen.",
+    "error.email_taken": "Mit dieser E-Mail gibt es schon ein Konto. Versuch dich anzumelden.",
+    "error.invalid_email": "Bitte eine gültige E-Mail-Adresse eingeben.",
+    "error.invalid_display_name": "Bitte deinen Namen eingeben (höchstens 40 Zeichen).",
+    "error.weak_password": "Das Passwort braucht mindestens {min} Zeichen.",
+    "error.bad_recovery": "E-Mail und Wiederherstellungscode passen nicht zusammen.",
+    "error.bad_password": "Das aktuelle Passwort ist falsch.",
+    "error.already_joined": "Dein Konto hat in dieser Wichtel-Runde schon einen Namen.",
+    "error.account_claim": "Dieser Name ist mit einem Konto verknüpft. Melde dich mit diesem Konto an.",
+    "siteAdmin.link": "🔑 Website-Verwaltung",
+    "siteAdmin.title": "Website-Verwaltung",
+    "siteAdmin.lede": "Alle Wichtel-Runden und Konten auf dieser Website.",
+    "siteAdmin.search": "Nach Name oder E-Mail suchen",
+    "siteAdmin.events": "Wichtel-Runden ({n})",
+    "siteAdmin.users": "Konten ({n})",
+    "siteAdmin.by": "Von {name} ({email})",
+    "siteAdmin.noOwner": "Das Konto der Organisation gibt es nicht mehr",
+    "siteAdmin.joined": "{joined} von {people} haben ihren Namen gewählt",
+    "siteAdmin.open": "Öffnen",
+    "siteAdmin.since": "Dabei seit {date}",
+    "siteAdmin.organising": "Organisiert {n}",
+    "siteAdmin.none": "Nichts gefunden.",
+    "admin.organisedBy": "Organisiert von {name} ({email})",
+    "admin.drawHeading": "Alle Zuteilungen",
+    "admin.drawHint":
+      "Nur für die Website-Verwaltung sichtbar. Wenn du selbst mitmachst, verdirbst du dir damit die Überraschung.",
+    "admin.showDraw": "Alle Zuteilungen zeigen",
+    "admin.hideDraw": "Zuteilungen verbergen",
+    "admin.noHint": "{name} hat keinen Tipp hinterlassen",
     "error.invalid_name": "Bitte gib dem Anlass einen Namen.",
     "error.too_few": "Es braucht mindestens 3 Personen.",
     "error.too_many": "Maximal 50 Personen sind möglich.",
@@ -224,9 +451,10 @@ const dict = {
     "error.not_claimed": "Für diesen Namen gibt es noch keine PIN.",
     "error.invalid_pin": "Die PIN muss 4 bis 8 Ziffern haben.",
     "error.pin_mismatch": "Die PINs stimmen nicht überein.",
-    "error.unauthorized": "Dieser Organisations-Link ist ungültig.",
+    "error.unauthorized": "Nur wer das Wichteln organisiert, kann diese Seite öffnen.",
     "error.invalid_wish": "Bitte den Tipp als Text eingeben.",
     "error.wish_too_long": "Der Tipp darf höchstens {max} Zeichen lang sein.",
+    "error.invalid_currency": "Bitte eine Währung aus der Liste wählen.",
     "error.generic": "Etwas ist schiefgelaufen. Bitte nochmals versuchen.",
   },
 };
@@ -281,6 +509,31 @@ function applyLang() {
 export function initPage() {
   document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
   applyLang();
+  renderAccountNav();
+  onLangChange(renderAccountNav);
+}
+
+// ---------- account ----------
+
+let mePromise = null;
+// { user: {id, email, name} | null, events?: [...] }, fetched once per page unless refreshed.
+export function getMe(refresh = false) {
+  if (!mePromise || refresh) mePromise = api("me").catch(() => ({ user: null }));
+  return mePromise;
+}
+
+export const loginUrl = (next = location.pathname + location.search) => `/login?next=${encodeURIComponent(next)}`;
+
+// Only same-site paths, so ?next= can't send people to another website.
+export const safeNext = (raw) => (typeof raw === "string" && /^\/(?![/\\])/.test(raw) ? raw : "/");
+
+async function renderAccountNav() {
+  const nav = document.getElementById("account-nav");
+  if (!nav) return;
+  const { user } = await getMe();
+  if (user) nav.replaceChildren(h("a", { href: "/account", class: "nav-link", title: user.email }, "👤 ", user.name));
+  else if (location.pathname !== "/login") nav.replaceChildren(h("a", { href: loginUrl(), class: "nav-link" }, t("nav.signIn")));
+  else nav.replaceChildren();
 }
 
 // ---------- DOM ----------
@@ -312,7 +565,32 @@ export function formatDate(iso, withTime = false) {
   return d.toLocaleString(lang === "de" ? "de-CH" : "en-GB", opts);
 }
 
-export const formatBudget = (n) => n.toLocaleString("de-CH", { maximumFractionDigits: 2 });
+// Keep in sync with CURRENCIES in lib/api.mjs.
+export const CURRENCIES = ["CHF", "EUR", "GBP", "USD", "CAD", "AUD", "NZD", "SEK", "NOK", "DKK", "PLN", "CZK", "JPY", "INR", "ZAR"];
+
+const locale = () => (lang === "de" ? "de-CH" : "en-GB");
+
+export function currencyName(code) {
+  try {
+    return new Intl.DisplayNames([locale()], { type: "currency" }).of(code);
+  } catch {
+    return code;
+  }
+}
+
+export function formatBudget(n, currency = "CHF") {
+  try {
+    return n.toLocaleString(locale(), {
+      style: "currency",
+      currency,
+      // "£30" for whole amounts, "£12.50" otherwise.
+      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+      maximumFractionDigits: 2,
+    });
+  } catch {
+    return `${currency} ${n}`;
+  }
+}
 
 export function copyField(text) {
   const input = h("input", { type: "text", readonly: true, value: text, onfocus: (e) => e.target.select() });
@@ -351,10 +629,9 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = "GET", body, adminKey } = {}) {
+export async function api(path, { method = "GET", body } = {}) {
   const headers = {};
   if (body) headers["content-type"] = "application/json";
-  if (adminKey) headers["x-admin-key"] = adminKey;
   let res;
   try {
     res = await fetch(`/api/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });

@@ -1,27 +1,37 @@
-import { t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, local, eventIdFromPath } from "./app.js";
+import {
+  t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, local, eventIdFromPath, loginUrl,
+} from "./app.js";
 
 const app = document.getElementById("app");
 const id = eventIdFromPath();
 const myKey = `ss:me:${id}`;
 
-// view: loading | error | pick | setpin | enterpin | reveal
+// view: loading | error | pick | join | setpin | enterpin | accountClaimed | reveal
 // error holds an ApiError (or null) so it is translated at render time.
 // pin is kept in memory only (never stored) so the hint can be saved without asking again.
 const state = {
   view: "loading", event: null, person: null, error: null, result: null, busy: false,
-  pin: null, wishDraft: null, wishError: null, wishSaved: false,
+  pin: null, wishDraft: null, wishError: null, wishSaved: false, linkError: null, linked: false,
 };
 const localError = (code) => new ApiError(code);
+const me = () => state.event?.me ?? null;
 
 function set(patch) {
   Object.assign(state, patch);
   render();
 }
 
+const freshReveal = { wishDraft: null, wishError: null, wishSaved: false, linkError: null, linked: false };
+
 async function load() {
   if (!id) return set({ view: "error", error: localError("not_found") });
   try {
-    set({ view: "pick", event: await api(`events/${id}`), error: null });
+    const event = await api(`events/${id}`);
+    const mine = event.me?.pid && event.participants.find((p) => p.id === event.me.pid);
+    if (!mine) return set({ view: "pick", event, error: null });
+    // Signed in and already joined: go straight to the match.
+    const result = await api(`events/${id}/reveal`, { method: "POST", body: { pid: mine.id } });
+    set({ view: "reveal", event, person: mine, result, error: null, ...freshReveal });
   } catch (err) {
     set({ view: "error", error: err });
   }
@@ -30,7 +40,7 @@ async function load() {
 function details(ev) {
   const chips = [];
   if (ev.date) chips.push(h("span", { class: "chip" }, "📅 ", formatDate(ev.date)));
-  if (ev.budget !== null) chips.push(h("span", { class: "chip" }, "💰 CHF ", formatBudget(ev.budget)));
+  if (ev.budget !== null) chips.push(h("span", { class: "chip" }, "💰 ", formatBudget(ev.budget, ev.currency)));
   return [
     h("h1", {}, ev.name),
     chips.length ? h("div", { class: "event-meta" }, chips) : null,
@@ -38,10 +48,18 @@ function details(ev) {
   ];
 }
 
-const errorBox = () => (state.error ? h("div", { class: "error", role: "alert" }, errorText(state.error)) : null);
+const errorBox = (err = state.error) => (err ? h("div", { class: "error", role: "alert" }, errorText(err)) : null);
+
+function choose(p) {
+  let view;
+  if (!p.claimed) view = me() ? "join" : "setpin";
+  else view = p.account ? "accountClaimed" : "enterpin";
+  set({ person: p, view, error: null });
+}
 
 function pickView() {
   const mine = local.get(myKey);
+  const user = me();
   return [
     ...details(state.event),
     h("section", { class: "card" },
@@ -51,19 +69,30 @@ function pickView() {
           h("button", {
             type: "button",
             class: `name-btn${p.id === mine ? " mine" : ""}`,
-            onclick: () => set({ person: p, view: p.claimed ? "enterpin" : "setpin", error: null }),
-          }, p.name, p.claimed ? h("small", {}, "🔒 ", t("event.pinSet")) : null),
+            onclick: () => choose(p),
+          },
+            p.name,
+            p.claimed
+              ? h("small", {}, p.account ? `✓ ${t("event.joined")}` : `🔒 ${t("event.pinSet")}`)
+              : null,
+          ),
         ),
       ),
     ),
+    user
+      ? h("p", { class: "hint center" },
+          t("event.signedInAs", { name: user.name }),
+          user.organiser ? [" · ", h("a", { href: `/e/${id}/admin` }, t("event.manage"))] : null,
+        )
+      : h("p", { class: "hint center" }, h("a", { href: loginUrl() }, t("event.signInPrompt"))),
   ];
 }
 
-function pinInput(id, label, autofocus) {
+function pinInput(inputId, label, autofocus) {
   return h("div", { class: "field" },
-    h("label", { for: id }, label),
+    h("label", { for: inputId }, label),
     h("input", {
-      id,
+      id: inputId,
       type: "password",
       inputmode: "numeric",
       pattern: "[0-9]*",
@@ -108,17 +137,44 @@ function pinForm({ title, hint, confirm, submitLabel, onSubmit, footer }) {
   ];
 }
 
+// path: "claim" or "reveal". pin is undefined for account claims.
 async function unlock(path, pin) {
   set({ busy: true, error: null });
   try {
     const result = await api(`events/${id}/${path}`, { method: "POST", body: { pid: state.person.id, pin } });
     local.set(myKey, state.person.id);
-    set({ busy: false, view: "reveal", result, pin, wishDraft: null, wishError: null, wishSaved: false });
+    set({ busy: false, view: "reveal", result, pin: pin ?? null, ...freshReveal });
   } catch (err) {
-    // Someone set a PIN for this name in the meantime: switch to the PIN entry view.
-    if (err.code === "already_claimed") state.person = { ...state.person, claimed: true };
-    set({ busy: false, error: err, view: err.code === "already_claimed" ? "enterpin" : state.view });
+    if (err.code === "already_claimed") {
+      // Someone took this name in the meantime: refresh to find out whether by PIN or account.
+      const event = await api(`events/${id}`).catch(() => state.event);
+      const person = event.participants.find((p) => p.id === state.person.id) ?? state.person;
+      return set({ busy: false, error: err, event, person, view: person.account ? "accountClaimed" : "enterpin" });
+    }
+    set({ busy: false, error: err });
   }
+}
+
+function joinView() {
+  const user = me();
+  return [
+    ...details(state.event),
+    h("section", { class: "card" },
+      h("h2", {}, t("event.joinTitle", { name: state.person.name })),
+      h("p", { class: "hint" }, t("event.joinHint", { email: user.email })),
+      errorBox(),
+      h("button", {
+        type: "button",
+        class: "btn block",
+        disabled: state.busy,
+        onclick: () => unlock("claim", undefined),
+      }, t("event.joinBtn", { name: state.person.name })),
+      h("p", { style: "margin:12px 0 0" },
+        h("button", { type: "button", class: "btn link", onclick: () => set({ view: "setpin", error: null }) }, t("event.usePin")),
+      ),
+      backLink(),
+    ),
+  ];
 }
 
 function setPinView() {
@@ -127,6 +183,7 @@ function setPinView() {
     hint: t("event.choosePinHint"),
     confirm: true,
     submitLabel: t("event.setPin"),
+    footer: me() ? null : h("a", { href: loginUrl() }, t("event.orSignIn")),
     onSubmit: (pin, pin2) => {
       if (!/^\d{4,8}$/.test(pin)) return set({ error: localError("invalid_pin") });
       if (pin !== pin2) return set({ error: localError("pin_mismatch") });
@@ -146,16 +203,46 @@ function enterPinView() {
   });
 }
 
+function accountClaimedView() {
+  const user = me();
+  const name = state.person.name;
+  return [
+    ...details(state.event),
+    h("section", { class: "card" },
+      h("h2", {}, t("event.accountTitle", { name })),
+      user ? h("p", {}, t("event.accountWrong", { email: user.email, name })) : null,
+      h("p", { class: "hint" }, t("event.accountHint", { name })),
+      user ? null : h("a", { class: "btn block", href: loginUrl() }, t("nav.signIn")),
+      backLink(),
+    ),
+  ];
+}
+
+// ---------- reveal ----------
+
+function authBody(extra) {
+  return state.result.account
+    ? { pid: state.person.id, ...extra }
+    : { pid: state.person.id, pin: state.pin, ...extra };
+}
+
 async function saveWish(text) {
   set({ busy: true, wishError: null, wishSaved: false });
   try {
-    const { wish } = await api(`events/${id}/wish`, {
-      method: "POST",
-      body: { pid: state.person.id, pin: state.pin, wish: text },
-    });
+    const { wish } = await api(`events/${id}/wish`, { method: "POST", body: authBody({ wish: text }) });
     set({ busy: false, result: { ...state.result, myWish: wish }, wishDraft: null, wishSaved: true });
   } catch (err) {
     set({ busy: false, wishError: err });
+  }
+}
+
+async function linkToAccount() {
+  set({ busy: true, linkError: null });
+  try {
+    const result = await api(`events/${id}/link`, { method: "POST", body: authBody({}) });
+    set({ busy: false, result, pin: null, linked: true });
+  } catch (err) {
+    set({ busy: false, linkError: err });
   }
 }
 
@@ -170,6 +257,7 @@ function receiverWishCard(r) {
 
 function myWishCard(r) {
   const draft = state.wishDraft ?? r.myWish;
+  const counter = h("span", { class: "hint" }, `${draft.length} / 500`);
   const textarea = h("textarea", {
     id: "wish",
     maxlength: 500,
@@ -182,7 +270,6 @@ function myWishCard(r) {
       counter.textContent = `${e.target.value.length} / 500`;
     },
   });
-  const counter = h("span", { class: "hint" }, `${draft.length} / 500`);
   return h("section", { class: "card" },
     h("h2", {}, t("wish.mineHeading")),
     h("p", { class: "hint" }, t("wish.mineHint")),
@@ -193,10 +280,22 @@ function myWishCard(r) {
       },
     },
       h("div", { class: "field" }, h("label", { for: "wish", class: "sr-only" }, t("wish.mineHeading")), textarea, counter),
-      state.wishError ? h("div", { class: "error", role: "alert" }, errorText(state.wishError)) : null,
+      errorBox(state.wishError),
       state.wishSaved ? h("div", { class: "notice", role: "status" }, t("wish.saved")) : null,
       h("button", { type: "submit", class: "btn block", disabled: state.busy }, t("wish.save")),
     ),
+  );
+}
+
+function linkCard(r) {
+  const user = me();
+  if (state.linked) return h("div", { class: "notice", role: "status" }, t("event.linked"));
+  if (!user || r.account) return null;
+  return h("section", { class: "card" },
+    h("h2", {}, t("event.linkHeading")),
+    h("p", { class: "hint" }, t("event.linkHint", { email: user.email, name: r.you })),
+    errorBox(state.linkError),
+    h("button", { type: "button", class: "btn secondary", disabled: state.busy, onclick: linkToAccount }, t("event.linkBtn")),
   );
 }
 
@@ -219,27 +318,29 @@ function revealView() {
       ),
     ),
   );
+  const close = r.account
+    ? h("a", { class: "btn secondary", href: "/" }, t("nav.dashboard"))
+    : h("button", {
+        type: "button",
+        class: "btn secondary",
+        onclick: () => {
+          set({ view: "loading", result: null, person: null, pin: null, ...freshReveal });
+          load();
+        },
+      }, t("event.hide"));
   return [
     h("h1", {}, r.name),
     gift,
     h("div", { class: "card center stack" },
-      r.budget !== null ? h("p", {}, t("event.budget", { amount: formatBudget(r.budget) })) : null,
+      r.budget !== null ? h("p", {}, t("event.budget", { amount: formatBudget(r.budget, r.currency) })) : null,
       r.date ? h("p", {}, t("event.date", { date: formatDate(r.date) })) : null,
       r.message ? h("p", { class: "message" }, `“${r.message}”`) : null,
       h("p", {}, h("strong", {}, t("event.keepSecret"))),
     ),
     receiverWishCard(r),
     myWishCard(r),
-    h("p", { class: "center" },
-      h("button", {
-        type: "button",
-        class: "btn secondary",
-        onclick: () => {
-          set({ view: "loading", result: null, person: null, pin: null, wishDraft: null, wishError: null, wishSaved: false });
-          load();
-        },
-      }, t("event.hide")),
-    ),
+    linkCard(r),
+    h("p", { class: "center" }, close),
   ];
 }
 
@@ -248,11 +349,13 @@ function render() {
     loading: () => [h("p", { class: "center hint" }, t("loading"))],
     error: () => [
       errorBox(),
-      h("p", {}, h("a", { class: "btn link", href: "/" }, t("home"))),
+      h("p", {}, h("a", { class: "btn link", href: "/" }, t("nav.dashboard"))),
     ],
     pick: pickView,
+    join: joinView,
     setpin: setPinView,
     enterpin: enterPinView,
+    accountClaimed: accountClaimedView,
     reveal: revealView,
   };
   app.replaceChildren(...views[state.view]().filter(Boolean));

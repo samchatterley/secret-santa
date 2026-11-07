@@ -6,6 +6,26 @@
   node_bundler = "esbuild"
 
 [[redirects]]
+  from = "/new"
+  to = "/new.html"
+  status = 200
+
+[[redirects]]
+  from = "/login"
+  to = "/login.html"
+  status = 200
+
+[[redirects]]
+  from = "/account"
+  to = "/account.html"
+  status = 200
+
+[[redirects]]
+  from = "/site-admin"
+  to = "/site-admin.html"
+  status = 200
+
+[[redirects]]
   from = "/e/:id/admin"
   to = "/admin.html"
   status = 200
