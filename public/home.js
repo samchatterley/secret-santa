@@ -28,7 +28,6 @@ function landing() {
 }
 
 function eventCard(ev) {
-
   const roles = [];
   if (ev.organiser) roles.push(h("span", { class: "badge" }, t("dash.organiser")));
   roles.push(
@@ -36,17 +35,31 @@ function eventCard(ev) {
       ? h("span", { class: "badge gold" }, t("dash.youAre", { name: ev.participantName }))
       : h("span", { class: "badge muted" }, t("dash.notJoined")),
   );
-  if (ev.bought) roles.push(h("span", { class: "badge pine" }, t("dash.bought")));
+  if (ev.bought && !ev.past) roles.push(h("span", { class: "badge pine" }, t("dash.bought")));
 
-  return h("section", { class: "card event-card" },
+  const label = ev.past ? t("dash.open") : ev.participantName ? t("dash.seeMatch") : t("dash.pickName");
+  return h("section", { class: `card event-card${ev.past ? " past" : ""}` },
     h("h2", {}, ev.name),
     h("div", { class: "badges" }, roles),
     metaChips(ev),
+    ev.gaveTo ? h("p", { class: "past-line" }, t("dash.gaveTo", { name: ev.gaveTo })) : null,
+    ev.gotFrom ? h("p", { class: "past-line" }, t("dash.gotFrom", { name: ev.gotFrom })) : null,
     h("div", { class: "row btn-row" },
-      h("a", { class: "btn", href: `/e/${ev.id}` }, ev.participantName ? t("dash.seeMatch") : t("dash.pickName")),
+      h("a", { class: ev.past ? "btn secondary" : "btn", href: `/e/${ev.id}` }, label),
       ev.organiser ? h("a", { class: "btn secondary", href: `/e/${ev.id}/admin` }, t("dash.manage")) : null,
     ),
   );
+}
+
+// Coming up first, then a "Past years" section (the server sorts them that way).
+function eventList(events) {
+  const upcoming = events.filter((e) => !e.past);
+  const past = events.filter((e) => e.past);
+  return [
+    ...upcoming.map(eventCard),
+    past.length ? h("h2", { class: "dash-section" }, t("dash.past")) : null,
+    ...past.map(eventCard),
+  ];
 }
 
 function dashboard() {
@@ -54,7 +67,7 @@ function dashboard() {
     h("p", { class: "eyebrow" }, christmasCountdown()),
     h("h1", {}, t("dash.hello", { name: me.user.name })),
     h("p", { class: "lede" }, t("dash.lede")),
-    ...(me.events.length ? me.events.map(eventCard) : [h("p", { class: "card hint" }, t("dash.empty"))]),
+    ...(me.events.length ? eventList(me.events) : [h("p", { class: "card hint" }, t("dash.empty"))]),
     h("a", { class: "btn block", href: "/new" }, t("dash.new")),
     me.user.admin
       ? h("p", { class: "center", style: "margin-top:16px" }, h("a", { class: "btn link", href: "/site-admin" }, t("siteAdmin.link")))

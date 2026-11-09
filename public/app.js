@@ -251,6 +251,58 @@ const dict = {
     "msg.placeholderReply": "Write a reply…",
     "msg.send": "Send",
     "dash.bought": "Present bought",
+    "dash.past": "Past years",
+    "field.ideasHeading": "Gift ideas",
+    "field.ideas": "Offer AI gift ideas",
+    "field.ideasHint": "Adds a \"Find gift ideas\" button for each Santa. It sends the gift hint, budget and country (never anyone's name) to Anthropic's Claude, which searches online shops. Off unless you switch it on.",
+    "field.country": "Shops in",
+    "ideas.heading": "Gift ideas for {name}",
+    "ideas.hint": "Claude searches online shops in your group's country ({country}) using {name}'s hint and the budget. Only the hint, budget and country are sent, never names.",
+    "ideas.find": "Find gift ideas",
+    "ideas.searching": "Searching the shops… this can take up to a minute.",
+    "ideas.note": "Suggested by AI from a web search on {date}. Check the price on the shop's site.",
+    "ideas.noHint": "Ideas can be found once {name} has left a gift hint.",
+    "error.ideas_off": "Gift ideas aren't switched on for this Secret Santa.",
+    "error.ideas_unavailable": "Gift ideas aren't set up on this site.",
+    "error.no_hint": "There's no gift hint to search with yet.",
+    "error.ideas_limit": "You've used today's 3 searches. Try again tomorrow.",
+    "error.ideas_busy": "Gift ideas are taking a break. Try again later.",
+    "error.ideas_timeout": "The search took too long. Please try again.",
+    "error.ideas_failed": "The search didn't work. Please try again.",
+    "error.ideas_none": "Nothing found that fits. Try again later, or ask for a more detailed hint.",
+    "error.invalid_country": "Please choose a country from the list.",
+    "privacy.ideasHeading": "Gift ideas",
+    "privacy.ideas": "Only if the organiser switches them on: when a Santa presses \"Find gift ideas\", the gift hint, budget, currency and country are sent to Anthropic's Claude, which searches the web for products. No names or email addresses are sent. The ideas are saved with the Secret Santa so asking again doesn't search again.",
+    "dash.gaveTo": "You bought for {name}",
+    "dash.gotFrom": "Your Santa was {name}",
+    "dash.open": "Open",
+    "reveal.heading": "The big reveal",
+    "reveal.hint": "The organiser has revealed who had whom.",
+    "reveal.show": "Show who had whom",
+    "reveal.hide": "Hide it",
+    "reveal.yourSanta": "Your Secret Santa was",
+    "thanks.heading": "Say thank you to your Secret Santa",
+    "thanks.headingNamed": "Say thank you to {name}",
+    "thanks.hint": "Your note goes to whoever bought your present. You still won't find out who that is.",
+    "thanks.hintNamed": "Your note goes to {name}.",
+    "thanks.placeholder": "Thank you so much for…",
+    "thanks.save": "Send thank-you",
+    "thanks.saved": "Sent. You can change it any time.",
+    "thanks.from": "A thank-you from {name}",
+    "offline.banner": "You're offline. This is the copy saved on this device.",
+    "admin.hints": "{done} of {total} have left a gift hint",
+    "admin.hintsRemindHeading": "Ask for gift hints",
+    "admin.hintsRemindHint": "A ready-made message for everyone who has joined but hasn't left a hint yet.",
+    "admin.hintsRemindText": "Reminder for our Secret Santa \"{name}\": {names}, please add a gift hint so your Secret Santa knows what to get you: {url}",
+    "admin.bigRevealHeading": "The big reveal",
+    "admin.bigRevealHint": "Show everyone who had whom on the Secret Santa page. Good for once the presents are open. You can hide it again.",
+    "admin.bigRevealOn": "Reveal who had whom",
+    "admin.bigRevealConfirm": "Yes, show everyone",
+    "admin.bigRevealOff": "Hide it again",
+    "admin.bigRevealIsOn": "Everyone can see who had whom.",
+    "error.too_early": "Thank-yous open once the exchange date has passed.",
+    "privacy.offlineHeading": "On your device",
+    "privacy.offline": "If you're signed in, the page you see after opening your present is also saved on your device, so it works without signal. Signing out removes it.",
     "account.deleteHeading": "Delete my account",
     "account.deleteHint":
       "Deletes your account; your names, hints and messages in every Secret Santa; and the Secret Santas you organise, for everyone. This can't be undone.",
@@ -562,6 +614,58 @@ const dict = {
     "msg.placeholderReply": "Schriib e Antwort…",
     "msg.send": "Schicke",
     "dash.bought": "Gschänk kauft",
+    "dash.past": "Früecheri Jahr",
+    "field.ideasHeading": "Gschänk-Idee",
+    "field.ideas": "KI-Gschänk-Idee aabiete",
+    "field.ideasHint": "Git jedem Wichtel en Chnopf „Gschänk-Idee sueche“. Debi gönd de Gschänk-Tipp, s Budget und s Land (nie en Name) a Claude vo Anthropic, wo i Online-Läde suecht. Isch uus, bis du's iischaltisch.",
+    "field.country": "Läde i",
+    "ideas.heading": "Gschänk-Idee für {name}",
+    "ideas.hint": "Claude suecht mit em Tipp vo {name} und em Budget i Online-Läde vo eurem Land ({country}). Nume de Tipp, s Budget und s Land gönd use, nie Näme.",
+    "ideas.find": "Gschänk-Idee sueche",
+    "ideas.searching": "Am Sueche i de Läde… das cha bis zu ere Minute gah.",
+    "ideas.note": "Vo de KI vorgschlage, us ere Websuechi vom {date}. Lueg de Priis im Lade naa.",
+    "ideas.noHint": "Idee gits, sobald {name} en Gschänk-Tipp hinterlah hät.",
+    "error.ideas_off": "Gschänk-Idee sind für die Wichtel-Runde nöd iigschaltet.",
+    "error.ideas_unavailable": "Gschänk-Idee sind uf dere Siite nöd iigrichtet.",
+    "error.no_hint": "Es git no kein Gschänk-Tipp zum Sueche.",
+    "error.ideas_limit": "Du häsch hüt dini 3 Suechine bruucht. Probier's morn wider.",
+    "error.ideas_busy": "D Gschänk-Idee mached grad Pause. Probier's spöter wider.",
+    "error.ideas_timeout": "D Suechi hät z lang gha. Probier's bitte nomal.",
+    "error.ideas_failed": "D Suechi hät nöd klappt. Probier's bitte nomal.",
+    "error.ideas_none": "Nüt gfunde, wo passt. Probier's spöter nomal, oder frög nach emene gnaueren Tipp.",
+    "error.invalid_country": "Bitte wähl es Land us de Lischte.",
+    "privacy.ideasHeading": "Gschänk-Idee",
+    "privacy.ideas": "Nume wänn d Organisatorin oder de Organisator sie iischaltet: Wänn en Wichtel uf „Gschänk-Idee sueche“ drückt, gönd de Gschänk-Tipp, s Budget, d Währig und s Land a Claude vo Anthropic, wo im Internet nach Produkt suecht. Kei Näme und kei E-Mail-Adrässe. D Idee wärded bi de Wichtel-Runde gspeicheret, so suecht's bim zweite Mal nöd nomal.",
+    "dash.gaveTo": "Du häsch {name} beschänkt",
+    "dash.gotFrom": "Din Wichtel isch {name} gsi",
+    "dash.open": "Aaluege",
+    "reveal.heading": "Di grossi Uflösig",
+    "reveal.hint": "Jetzt isch es uus: wer hät wer gha.",
+    "reveal.show": "Zeig, wer wer gha hät",
+    "reveal.hide": "Wider versteckle",
+    "reveal.yourSanta": "Din Wichtel isch gsi",
+    "thanks.heading": "Säg dim Wichtel Merci",
+    "thanks.headingNamed": "Säg {name} Merci",
+    "thanks.hint": "Dis Merci gaht a die Person, wo dis Gschänk poschtet hät. Wer das isch, erfahrsch trotzdem nöd.",
+    "thanks.hintNamed": "Dis Merci gaht a {name}.",
+    "thanks.placeholder": "Merci vielmal für…",
+    "thanks.save": "Merci schicke",
+    "thanks.saved": "Gschickt. Du chasch es jederziit ändere.",
+    "thanks.from": "Es Merci vo {name}",
+    "offline.banner": "Du bisch offline. Das isch d Kopie, wo uf dim Grät gspeicheret isch.",
+    "admin.hints": "{done} vo {total} händ en Gschänk-Tipp hinterlah",
+    "admin.hintsRemindHeading": "Nach Gschänk-Tipps frage",
+    "admin.hintsRemindHint": "E fertigi Nachricht für alli, wo debi sind, aber no kein Tipp hinterlah händ.",
+    "admin.hintsRemindText": "Erinnerig für üsers Wichtle \"{name}\": {names}, schriibed bitte en Gschänk-Tipp, dass eue Wichtel weiss, was er öich söll poschte: {url}",
+    "admin.bigRevealHeading": "Di grossi Uflösig",
+    "admin.bigRevealHint": "Zeig allne uf de Wichtel-Siite, wer wer gha hät. Passt guet, wänn d Gschänk uuspackt sind. Du chasch es wider versteckle.",
+    "admin.bigRevealOn": "Uflöse, wer wer gha hät",
+    "admin.bigRevealConfirm": "Ja, allne zeige",
+    "admin.bigRevealOff": "Wider versteckle",
+    "admin.bigRevealIsOn": "Alli gsehnd, wer wer gha hät.",
+    "error.too_early": "Es Merci chasch schicke, wänn s Datum vom Tuusch verbii isch.",
+    "privacy.offlineHeading": "Uf dim Grät",
+    "privacy.offline": "Wänn du aagmäldet bisch, wird d Siite, wo du nach em Gschänk-Uufmache gsehsch, au uf dim Grät gspeicheret. So gaht sie au ohni Empfang. Abmälde löscht sie.",
     "account.deleteHeading": "Mis Konto lösche",
     "account.deleteHint":
       "Löscht dis Konto; dini Näme, Tipps und Nachrichte i allne Wichtel-Runde; und d Runde, wo du organisiersch, für alli. Das cha mer nöd rückgängig mache.",
@@ -639,6 +743,23 @@ export const local = {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {}
   },
+  remove(key) {
+    try {
+      localStorage.removeItem(key);
+    } catch {}
+  },
+};
+
+// Offline copies of reveal pages (signed-in accounts only), so "who did I get?" works without signal.
+const SAVED_PREFIX = "ss:saved:";
+export const savedReveal = {
+  get: (eventId) => local.get(SAVED_PREFIX + eventId),
+  set: (eventId, value) => local.set(SAVED_PREFIX + eventId, value),
+  clearAll() {
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith(SAVED_PREFIX)) localStorage.removeItem(k);
+    } catch {}
+  },
 };
 
 // ---------- i18n ----------
@@ -661,17 +782,22 @@ function setLang(next) {
   listeners.forEach((fn) => fn());
 }
 
+/** @param {string} selector @returns {HTMLInputElement[]} */
+const all = (selector) => [...document.querySelectorAll(selector)].map((el) => /** @type {HTMLInputElement} */ (el));
+
 function applyLang() {
   document.documentElement.lang = lang === "de" ? "gsw-CH" : "en";
-  document.querySelectorAll("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
-  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
-  document.querySelectorAll("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
-  const title = document.querySelector("[data-title]");
+  all("[data-i18n]").forEach((el) => (el.textContent = t(el.dataset.i18n)));
+  all("[data-i18n-placeholder]").forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)));
+  all("[data-lang]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  const title = /** @type {HTMLElement | null} */ (document.querySelector("[data-title]"));
   document.title = title ? `${t(title.dataset.title)} · ${t("appTitle")}` : t("appTitle");
 }
 
 export function initPage() {
-  document.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
+  // Keeps the pages and scripts on the device so they open without signal.
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  all("[data-lang]").forEach((b) => b.addEventListener("click", () => setLang(b.dataset.lang)));
   applyLang();
   renderAccountNav();
   onLangChange(renderAccountNav);
@@ -741,6 +867,7 @@ export function formatDate(iso, withTime = false) {
   }
   // Plain dates ("2026-12-24") are calendar days; parse them as local, not UTC.
   const d = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00`) : new Date(iso);
+  /** @type {Intl.DateTimeFormatOptions} */
   const opts = withTime
     ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }
     : { weekday: "long", day: "numeric", month: "long", year: "numeric" };
@@ -748,6 +875,20 @@ export function formatDate(iso, withTime = false) {
 }
 
 // Keep in sync with CURRENCIES in lib/api.mjs.
+// Countries for local shops in gift ideas (the same list as lib/ideas.mjs).
+export const COUNTRIES = ["CH", "DE", "AT", "FR", "IT", "NL", "BE", "ES", "IE", "GB", "US", "CA", "AU", "NZ", "SE", "NO", "DK", "PL", "CZ", "JP", "IN", "ZA"];
+const COUNTRY_BY_CURRENCY = { CHF: "CH", EUR: "DE", GBP: "GB", USD: "US", CAD: "CA", AUD: "AU", NZD: "NZ", SEK: "SE", NOK: "NO", DKK: "DK", PLN: "PL", CZK: "CZ", JPY: "JP", INR: "IN", ZAR: "ZA" };
+export const countryForCurrency = (currency) => COUNTRY_BY_CURRENCY[currency] ?? "CH";
+
+/** @param {string} code */
+export function countryName(code) {
+  try {
+    return new Intl.DisplayNames([lang === "de" ? "de-CH" : "en-GB"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 export const CURRENCIES = ["CHF", "EUR", "GBP", "USD", "CAD", "AUD", "NZD", "SEK", "NOK", "DKK", "PLN", "CZK", "JPY", "INR", "ZAR"];
 
 const locale = () => (lang === "de" ? "de-CH" : "en-GB");
@@ -818,8 +959,8 @@ export function formatBudget(n, currency = "CHF") {
   }
 }
 
-export function copyField(text) {
-  const input = h("input", { type: "text", readonly: true, value: text, onfocus: (e) => e.target.select() });
+export function copyField(text, label = t("admin.shareLink")) {
+  const input = h("input", { type: "text", readonly: true, value: text, "aria-label": label, onfocus: (e) => e.target.select() });
   const btn = h("button", {
     type: "button",
     class: "btn secondary",
@@ -874,7 +1015,7 @@ function loadQr() {
   qrLoading ??= new Promise((resolve, reject) => {
     const s = document.createElement("script");
     s.src = "/vendor/qrcode.js";
-    s.onload = () => resolve(window.qrcode);
+    s.onload = () => resolve(/** @type {any} */ (window).qrcode);
     s.onerror = reject;
     document.head.append(s);
   });
@@ -969,7 +1110,13 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Calls the API. Throws an ApiError with the server's error code (or "network" when offline).
+ * @param {string} path
+ * @param {{ method?: string, body?: object }} [options]
+ */
 export async function api(path, { method = "GET", body } = {}) {
+  /** @type {Record<string, string>} */
   const headers = {};
   if (body) headers["content-type"] = "application/json";
   let res;

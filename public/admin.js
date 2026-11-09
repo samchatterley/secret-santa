@@ -12,6 +12,7 @@ const state = {
   confirmReset: null, // participant id awaiting confirmation
   confirmRedraw: false,
   confirmDelete: false,
+  confirmBigReveal: false,
   draw: null, // site admins only: { matches: [{ giver, receiver, hint }] } once revealed
   busy: false,
 };
@@ -37,20 +38,69 @@ async function copyForNextYear() {
   }
 }
 
-function reminderCard(d) {
-  const url = `${location.origin}/e/${d.id}`;
-  const waiting = d.participants.filter((p) => !p.claimed || p.stale).map((p) => p.name);
-  if (!waiting.length) return null;
-  const text = t("admin.remindText", { name: d.name, names: waiting.join(", "), url });
+// A ready-written message (copy or WhatsApp) for a list of names.
+function messageCard({ heading, hint, text, top = null }) {
   const copyBtn = h("button", { type: "button", class: "btn secondary", onclick: () => copyText(text, copyBtn) }, t("admin.copyReminder"));
   return h("section", { class: "card" },
-    h("h2", {}, t("admin.remindHeading")),
-    h("p", { class: "hint" }, t("admin.remindHint")),
+    h("h2", {}, heading),
+    top,
+    h("p", { class: "hint" }, hint),
     h("p", { class: "quote" }, text),
     h("div", { class: "row btn-row" },
       copyBtn,
       h("a", { class: "btn secondary", href: `https://wa.me/?text=${encodeURIComponent(text)}`, target: "_blank", rel: "noopener" }, t("share.whatsapp")),
     ),
+  );
+}
+
+function reminderCard(d) {
+  const url = `${location.origin}/e/${d.id}`;
+  const waiting = d.participants.filter((p) => !p.claimed || p.stale).map((p) => p.name);
+  if (!waiting.length) return null;
+  return messageCard({
+    heading: t("admin.remindHeading"),
+    hint: t("admin.remindHint"),
+    text: t("admin.remindText", { name: d.name, names: waiting.join(", "), url }),
+  });
+}
+
+const progressBar = (done, total, label) =>
+  h("div", { class: "progress", role: "progressbar", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": done },
+    h("div", { style: `width:${total ? (done / total) * 100 : 0}%` }),
+  );
+
+// How many have left a gift hint, and a nudge for those who joined without one.
+function hintsCard(d) {
+  if (d.done) return null;
+  const total = d.participants.length;
+  const withHint = d.participants.filter((p) => p.hasWish).length;
+  const heading = t("admin.hints", { done: withHint, total });
+  const missing = d.participants.filter((p) => p.claimed && !p.hasWish).map((p) => p.name);
+  if (!missing.length) return h("section", { class: "card" }, h("h2", {}, heading), progressBar(withHint, total, heading));
+  return messageCard({
+    heading,
+    top: progressBar(withHint, total, heading),
+    hint: t("admin.hintsRemindHint"),
+    text: t("admin.hintsRemindText", { name: d.name, names: missing.join(", "), url: `${location.origin}/e/${d.id}` }),
+  });
+}
+
+function bigRevealCard(d) {
+  let control;
+  if (d.bigReveal) {
+    control = h("button", { type: "button", class: "btn secondary", disabled: state.busy, onclick: () => action("big-reveal", { on: false }, null) }, t("admin.bigRevealOff"));
+  } else if (state.confirmBigReveal) {
+    control = h("div", { class: "row" },
+      h("button", { type: "button", class: "btn", disabled: state.busy, onclick: () => action("big-reveal", { on: true }, ["admin.bigRevealIsOn"]) }, t("admin.bigRevealConfirm")),
+      h("button", { type: "button", class: "btn link", onclick: () => set({ confirmBigReveal: false }) }, t("cancel")),
+    );
+  } else {
+    control = h("button", { type: "button", class: "btn secondary", onclick: () => set({ confirmBigReveal: true }) }, t("admin.bigRevealOn"));
+  }
+  return h("section", { class: "card" },
+    h("h2", {}, t("admin.bigRevealHeading")),
+    h("p", { class: "hint" }, d.bigReveal ? t("admin.bigRevealIsOn") : t("admin.bigRevealHint")),
+    control,
   );
 }
 
@@ -75,9 +125,9 @@ async function action(path, body, notice) {
     if (path === "delete") return location.replace("/");
     state.draw = null; // a redraw or reset may have changed it
     const data = await api(`events/${id}/admin`);
-    set({ busy: false, data, notice, confirmReset: null, confirmRedraw: false, confirmDelete: false, error: null });
+    set({ busy: false, data, notice, confirmReset: null, confirmRedraw: false, confirmDelete: false, confirmBigReveal: false, error: null });
   } catch (err) {
-    set({ busy: false, error: err, confirmReset: null, confirmRedraw: false, confirmDelete: false });
+    set({ busy: false, error: err, confirmReset: null, confirmRedraw: false, confirmDelete: false, confirmBigReveal: false });
   }
 }
 
@@ -197,9 +247,7 @@ function render() {
     })(),
     h("section", { class: "card" },
       h("h2", {}, t("admin.progress", { done, total })),
-      h("div", { class: "progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": total, "aria-valuenow": done },
-        h("div", { style: `width:${(done / total) * 100}%` }),
-      ),
+      progressBar(done, total, t("admin.progress", { done, total })),
       d.canSeeDraw ? null : h("p", { class: "hint" }, t("admin.privacy")),
       h("div", { class: "table-wrap" },
         h("table", {},
@@ -208,6 +256,8 @@ function render() {
       ),
     ),
     reminderCard(d),
+    hintsCard(d),
+    bigRevealCard(d),
     d.canSeeDraw ? drawCard() : null,
     h("section", { class: "card" },
       h("h2", {}, t("admin.copyHeading")),

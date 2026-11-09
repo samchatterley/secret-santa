@@ -1,0 +1,17 @@
+{
+  // Type-checks the plain JavaScript (no build step, nothing is emitted). Run with: npm run typecheck
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "target": "es2022",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "lib": ["es2023", "dom", "dom.iterable", "webworker.importscripts"],
+    "types": ["node"],
+    "strict": false,
+    "skipLibCheck": true
+  },
+  "include": ["lib/**/*.mjs", "netlify/**/*.mjs", "public/**/*.js", "dev-server.mjs"],
+  "exclude": ["public/vendor", "public/sw.js"]
+}

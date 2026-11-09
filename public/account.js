@@ -1,5 +1,5 @@
 // Account settings: change password, make a new recovery code, sign out.
-import { t, h, api, errorText, initPage, onLangChange, getMe, loginUrl, copyField } from "./app.js";
+import { t, h, api, errorText, initPage, onLangChange, getMe, loginUrl, copyField, savedReveal } from "./app.js";
 
 const app = document.getElementById("app");
 const state = { user: null, busy: false, pwError: null, pwDone: false, codeError: null, recoveryCode: null, confirmDelete: false, deleteError: null };
@@ -46,6 +46,7 @@ async function deleteAccount(e) {
   set({ busy: true, deleteError: null });
   try {
     await api("auth/delete", { method: "POST", body: { current: e.target.current3.value } });
+    savedReveal.clearAll();
     location.replace("/");
   } catch (err) {
     set({ busy: false, deleteError: err });
@@ -54,6 +55,7 @@ async function deleteAccount(e) {
 
 async function signOut() {
   await api("auth/logout", { method: "POST", body: {} }).catch(() => {});
+  savedReveal.clearAll();
   location.replace("/");
 }
 
@@ -83,7 +85,7 @@ function render() {
         ? h("div", { class: "stack" },
             h("p", {}, t("auth.codeHint")),
             h("p", { class: "recovery-code" }, state.recoveryCode),
-            copyField(state.recoveryCode),
+            copyField(state.recoveryCode, t("account.recoveryHeading")),
           )
         : h("form", { onsubmit: newCode },
             h("p", { class: "hint" }, t("account.recoveryHint")),

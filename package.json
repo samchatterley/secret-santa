@@ -8,15 +8,21 @@
     "dev": "node dev-server.mjs",
     "test": "node --test test/*.test.mjs",
     "test:e2e": "node --test --test-concurrency=1 test/e2e/*.e2e.mjs",
-    "test:all": "npm test && npm run test:e2e"
+    "test:a11y": "node test/a11y.mjs",
+    "typecheck": "tsc -p .",
+    "test:all": "npm run typecheck && npm test && npm run test:e2e && npm run test:a11y"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.6.0",
     "@netlify/blobs": "^11.1.8"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
-    "puppeteer-core": "^23.11.1"
+    "@types/node": "^22.20.5",
+    "lighthouse": "^12.8.2",
+    "puppeteer-core": "^23.11.1",
+    "typescript": "^5.9.3"
   }
 }

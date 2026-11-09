@@ -27,7 +27,7 @@
         <nav id="account-nav" class="account-nav" aria-label="Account"></nav>
         <div class="lang" role="group" aria-label="Language">
           <button type="button" data-lang="en">EN</button>
-          <button type="button" data-lang="de" title="Züritüütsch" aria-label="Züritüütsch">CH</button>
+          <button type="button" data-lang="de" title="Züritüütsch">CH<span class="sr-only"> Züritüütsch</span></button>
         </div>
       </div>
     </header>
@@ -57,6 +57,17 @@
           <div class="field" style="margin-bottom:0">
             <label for="message" data-i18n="field.message"></label>
             <textarea id="message" maxlength="500" data-i18n-placeholder="field.messagePlaceholder"></textarea>
+          </div>
+        </section>
+
+        <!-- Shown only when the site has gift ideas set up. -->
+        <section class="card" id="ideas-card" hidden>
+          <h2 data-i18n="field.ideasHeading"></h2>
+          <label class="check"><input type="checkbox" id="ideas"><span data-i18n="field.ideas"></span></label>
+          <p class="hint" data-i18n="field.ideasHint"></p>
+          <div class="field" style="margin-bottom:0">
+            <label for="country" data-i18n="field.country"></label>
+            <select id="country"></select>
           </div>
         </section>
 

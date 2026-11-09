@@ -1,5 +1,6 @@
 import {
   t, h, api, errorText, initPage, onLangChange, copyField, local, ApiError, CURRENCIES, currencyName, getMe, loginUrl, shareBox,
+  COUNTRIES, countryName, countryForCurrency,
 } from "./app.js";
 
 // /new?edit=<id> edits an existing Secret Santa instead of creating one.
@@ -7,6 +8,7 @@ const editId = new URLSearchParams(location.search).get("edit");
 let editName = "";
 let pendingRedraw = null; // { added, removed } while the organiser confirms a redraw
 
+/** @param {string} id @returns {any} The element (typed loosely: inputs, selects and buttons). */
 const $ = (id) => document.getElementById(id);
 const peopleEl = $("people");
 const rulesEl = $("rules");
@@ -20,7 +22,7 @@ let created = null;
 function addPerson(focus = false, person = { id: null, name: "" }) {
   people.push({ key: ++seq, ...person });
   renderPeople();
-  if (focus) peopleEl.querySelector(".row:last-child input").focus();
+  if (focus) peopleEl.querySelector(".row:last-child input")?.focus();
 }
 
 function removePerson(key) {
@@ -124,6 +126,8 @@ async function submit(e) {
     currency: $("currency").value,
     date: $("date").value,
     message: $("message").value,
+    ideas: $("ideas").checked,
+    country: $("country").value,
     participants: filled.map((p) => (p.id ? { id: p.id, name: p.name.trim() } : p.name.trim())),
     exclusions: activeRules.map((r) => [index.get(r.a), index.get(r.b)]),
   };
@@ -199,6 +203,9 @@ async function loadEdit() {
   $("currency").value = d.currency;
   $("date").value = d.date ?? "";
   $("message").value = d.message ?? "";
+  $("ideas").checked = Boolean(d.ideas);
+  countryTouched = true;
+  renderCountries(d.country);
   people.length = 0;
   const keyOf = new Map();
   for (const p of d.participants) {
@@ -247,6 +254,18 @@ function renderDone() {
   window.scrollTo(0, 0);
 }
 
+// The country follows the currency until the organiser picks one themselves.
+let countryTouched = false;
+function renderCountries(value = null) {
+  const select = $("country");
+  const current = value ?? (countryTouched ? select.value : countryForCurrency($("currency").value));
+  select.replaceChildren(
+    ...COUNTRIES.map((code) => ({ code, name: countryName(code) }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ code, name }) => h("option", { value: code, selected: code === current }, name)),
+  );
+}
+
 function renderCurrencies() {
   const select = $("currency");
   const current = select.value || local.get("ss:currency", "CHF");
@@ -258,10 +277,16 @@ function renderCurrencies() {
 
 initPage();
 renderCurrencies();
-$("currency").addEventListener("change", (e) => local.set("ss:currency", e.target.value));
+renderCountries();
+$("currency").addEventListener("change", (e) => {
+  local.set("ss:currency", /** @type {HTMLSelectElement} */ (e.target).value);
+  if (!countryTouched) renderCountries();
+});
+$("country").addEventListener("change", () => (countryTouched = true));
 if (!editId) for (let i = 0; i < 3; i++) addPerson();
-getMe().then(async ({ user }) => {
+getMe().then(async ({ user, features }) => {
   if (!user) return location.replace(loginUrl());
+  $("ideas-card").hidden = !features?.ideas;
   if (editId) {
     try {
       await loadEdit();
@@ -280,6 +305,7 @@ $("add-rule").addEventListener("click", () => {
 $("form").addEventListener("submit", submit);
 onLangChange(() => {
   renderCurrencies();
+  renderCountries();
   renderPeople();
   renderDone();
   renderEditLabels();

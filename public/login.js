@@ -97,7 +97,7 @@ function codeView() {
     h("section", { class: "card stack" },
       h("p", {}, t("auth.codeHint")),
       h("p", { class: "recovery-code" }, state.recoveryCode),
-      copyField(state.recoveryCode),
+      copyField(state.recoveryCode, t("account.recoveryHeading")),
       h("a", { class: "btn block", href: next }, t("auth.codeSaved")),
     ),
   ];
@@ -105,7 +105,7 @@ function codeView() {
 
 function render() {
   app.replaceChildren(...(state.mode === "code" ? codeView() : formView()).filter(Boolean));
-  app.querySelector("[autofocus]")?.focus();
+  /** @type {HTMLElement | null} */ (app.querySelector("[autofocus]"))?.focus();
 }
 
 initPage();

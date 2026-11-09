@@ -10,7 +10,8 @@ server-side draws, gift hints, anonymous questions to the person you drew, and a
 [![Tests](https://github.com/samchatterley/secret-santa/actions/workflows/test.yml/badge.svg)](https://github.com/samchatterley/secret-santa/actions/workflows/test.yml)
 ![No framework](https://img.shields.io/badge/framework-none-1a2c5e)
 ![Node 20+](https://img.shields.io/badge/node-%E2%89%A520-2f6b4f)
-![Netlify](https://img.shields.io/badge/hosted%20on-Netlify-bc552d)
+![Netlify](https://img.shields.io/badge/hosted%20on-Netlify-b04e29)
+![Lighthouse accessibility 100](https://img.shields.io/badge/Lighthouse%20accessibility-100-2f6b4f)
 
 **[Try it → wichtle.netlify.app](https://wichtle.netlify.app/)**
 
@@ -41,14 +42,18 @@ The rule I designed everything around: **only the person who drew a name can eve
 - **Join with one tap**, or with no account at all: guests pick their name and set a 4–8 digit PIN.
 - **Open your present once.** It's wrapping paper with a bow, and it flips over into a postcard with a stamp and postmark. It stays open on every device afterwards. Nothing on the page names the person you drew until you open it.
 - **Gift hints**, written in a handwriting font on ruled lines, with clickable shop links.
-- **Anonymous questions.** Ask the person you drew "What size are you?" and they can reply without either of you finding out who the other is.
+- **Anonymous questions.** Ask the person you drew "What size are you?" and they can reply without finding out who's asking. New messages turn up while the page is open, without reloading.
 - **"I've got the present"**, a private tick box, plus **add to calendar** (.ics) for the exchange date.
 - **A Christmas countdown**: "48 sleeps until Christmas", or in Swiss German, "No 48 Mal schlafe bis Wiehnacht".
+- **Works without signal.** Once you've opened your present, "who did I get?" still works in a shop basement. The pages are kept on the device by a service worker, and signed-in people get a saved copy of their match, which is removed when they sign out.
+- **After the exchange**: send your Santa a thank-you (still without learning who they are), and see past years on your dashboard: "2025: You bought for Dad".
 
 ### 🧑‍🎄 For organisers
 - **Set up in a minute**: names, budget in 15 currencies, a date, a message, and "can't draw each other" rules for couples or people who live together.
 - **Share** by copying the link, the phone's share sheet, a ready-written WhatsApp invite, or a **QR code** to show at dinner.
-- **A progress page** that shows who has looked, who has left a hint, and who still needs a nudge, with a reminder message already written. It **never shows the draw**, so the organiser can take part too.
+- **A progress page** that shows who has looked and who still needs a nudge, plus a gift-hint tracker ("3 of 5 have left a hint") with a reminder for just the people missing one. It **never shows the draw**, so the organiser can take part too.
+- **Gift ideas (opt-in).** Switch them on and each Santa gets a "Find gift ideas" button. Claude searches online shops in the group's country, using the hint and the budget, and suggests 3 to 5 real products. For Switzerland it searches only Swiss shops such as Galaxus, Manor and Jumbo, and it answers in Züritüütsch if that's your language.
+- **The big reveal.** When the presents are open, one button shows everyone who had whom (behind a "Show" button, so nobody sees it by accident). It can be hidden again.
 - **Edit afterwards.** Rename people or change the date freely. Adding or removing someone triggers a new draw, but only after a warning that explains what will change.
 - **Same again next year**: one click copies the group to next year, and the new draw avoids this year's pairs.
 - Reset forgotten PINs, redraw, or delete.
@@ -86,7 +91,13 @@ flowchart LR
 - **No framework and no build step.** The front end is plain ES modules with a tiny `h()` DOM helper. The server is one Netlify Function that routes `/api/*`. The only runtime dependency is `@netlify/blobs`.
 - **The draw happens on the server.** Each giver needs a receiver: never themselves, never someone they're excluded from, and each person received exactly once. `lib/draw.mjs` solves this by backtracking with the most-constrained givers first and randomised order, and says clearly when the rules make a draw impossible. "Avoid last year's pairs" is a *soft* rule: it's applied when possible and dropped when it would make the draw fail.
 - **Matches only ever travel to the person who drew them.** The public event endpoint returns names and whether each name has been claimed. The organiser endpoint adds status, but never assignments.
-- **Storage** is a small key/value layout in Netlify Blobs: `events/…`, `claims/{event}/{person}`, `wishes/…`, `messages/…`, `users/…`, `emails/{sha256}`, `sessions/{user}/{sha256}`, `memberships/{user}/{event}`. Hints and messages live apart from claims, so a PIN reset doesn't wipe them. Things like "opened" and "bought" are timestamps compared against the draw's `drawnAt`, so a redraw resets them without a migration.
+- **Storage** is a small key/value layout in Netlify Blobs: `events/…`, `claims/{event}/{person}`, `wishes/…`, `messages/…`, `thanks/…`, `users/…`, `emails/{sha256}`, `sessions/{user}/{sha256}`, `memberships/{user}/{event}`. Hints and messages live apart from claims, so a PIN reset doesn't wipe them. Things like "opened" and "bought" are timestamps compared against the draw's `drawnAt`, so a redraw resets them without a migration.
+
+### Gift ideas: keeping AI suggestions honest
+- **One request, with search built in.** Claude's server-side web search is located in the group's country, limited to a list of local shops where one exists (Switzerland, Germany, the UK), and capped at 4 searches. The answer comes back through a strict `suggest_gifts` tool, so the shape is guaranteed. The whole thing fits inside Netlify's 60-second function limit.
+- **No made-up links.** A suggestion only reaches the page if its link appeared in the search results (and, with a shop list, is on one of those shops). Anything else is dropped on the server.
+- **Only what's needed is sent:** the hint, budget, currency, country and language. No names and no emails. The hint is fenced off in the prompt as data, not instructions.
+- **Cost control.** Results are saved per hint, so pressing again is free. There are 3 searches per Santa per day, and a monthly cap for the whole site (`IDEAS_MONTHLY_CAP`, default 200). It's off for every group until the organiser switches it on, and invisible unless the site has an API key.
 
 ### Security and privacy decisions
 - Passwords, PINs and recovery codes are hashed with **scrypt** and a per-item salt, and compared in constant time.
@@ -98,11 +109,15 @@ flowchart LR
 ## Testing
 
 ```sh
-npm test          # 31 API tests: draw, accounts, edits, messages, limits, backups
-npm run test:e2e  # 13 browser tests in headless Chrome (puppeteer-core)
+npm run typecheck  # TypeScript checks the plain JavaScript via JSDoc (no build step)
+npm test           # 43 API and unit tests: draw, accounts, edits, messages, reveal, thank-yous, gift ideas, limits, backups, offline cache
+npm run test:e2e   # 19 browser tests in headless Chrome (puppeteer-core)
+npm run test:a11y  # Lighthouse accessibility audit of 10 pages, English and Züritüütsch; fails below 100
 ```
 
-The browser tests start the real dev server on a free port and play out whole journeys with separate browser profiles acting as separate people. For example, a Santa asks a question and the recipient answers without learning who asked, and nothing on the page names the person you drew until the present is opened. **GitHub Actions** runs both suites on every push.
+The browser tests start the real dev server on a free port and play out whole journeys with separate browser profiles acting as separate people. For example, a Santa asks a question and the recipient sees it arrive mid-sentence without losing what they're typing, nothing on the page names the person you drew until the present is opened, and a signed-in person can still see their match with the network switched off. **GitHub Actions** runs all four on every push.
+
+The accessibility audit earned its place straight away: it caught orange buttons just under the 4.5:1 contrast minimum, and a present whose hidden back side a screen reader could have read out early. That would have been a spoiler.
 
 ## Run it yourself
 
@@ -110,28 +125,33 @@ The browser tests start the real dev server on a free port and play out whole jo
 npm install
 npm run dev                                # http://localhost:8888, in-memory data
 ADMIN_EMAILS=you@example.com npm run dev   # same, with you as site admin
+IDEAS_FAKE=1 npm run dev                   # gift ideas with canned results, no API key needed
 ```
+
+The tests never call the real search: the gift-idea tests use a fake Anthropic client, and the browser tests use canned ideas.
 
 **Deploy to Netlify (free):** import the repo in the Netlify dashboard. There's no build command, and `netlify.toml` covers the rest. Data storage (Netlify Blobs) needs no setup. Then:
 1. Under **Site configuration → Environment variables**, set `ADMIN_EMAILS` to your email (comma-separate several), and redeploy.
 2. Sign up with that email straight away.
+3. Optional, for gift ideas: set `ANTHROPIC_API_KEY` (from the [Claude Console](https://console.anthropic.com)) and, if you like, `IDEAS_MONTHLY_CAP`. Each search costs roughly $0.15 to $0.25.
 
 ## Project layout
 
 ```
 lib/api.mjs                 API: routing, accounts and sessions, events, messages, limits, backups
 lib/draw.mjs                the draw (constraint solver)
+lib/ideas.mjs               gift ideas: Claude + web search, local shops, link checking
 netlify/functions/api.mjs   Netlify entry point, mounted at /api/*
 public/                     pages and scripts: home/dashboard, new (set up or edit), event (participants),
                             admin (organiser), login, account, site-admin, privacy
-public/app.js               shared helpers + all 279 strings in English and Züritüütsch
+public/app.js               shared helpers + all 310 strings in English and Züritüütsch
 public/style.css            the whole look (scene, postcards, present)
+public/sw.js                service worker: network first, cached copy when offline
 dev-server.mjs              local stand-in for Netlify (same routes, in-memory store)
-test/                       API tests · test/e2e/ browser tests
+test/                       API tests · test/e2e/ browser tests · test/a11y.mjs Lighthouse audit
 ```
 
 ## What I'd do next
 
 - A native-speaker pass on the Züritüütsch, since Swiss German has no standard spelling.
-- Live updates for anonymous messages (right now they appear when the page is reopened).
 - A custom domain.

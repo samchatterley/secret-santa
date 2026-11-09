@@ -1,5 +1,6 @@
 import {
   t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, local, eventIdFromPath, loginUrl, metaChips, getLang, holly, linkify, downloadCalendar,
+  savedReveal, countryName,
 } from "./app.js";
 
 const app = document.getElementById("app");
@@ -26,7 +27,16 @@ function set(patch) {
 const freshReveal = {
   wishDraft: null, wishError: null, wishSaved: false, linkError: null, linked: false, giftOpen: false,
   drafts: { recipient: "", santa: "" }, msgError: { recipient: null, santa: null },
+  thanksDraft: null, thanksError: null, thanksSaved: false, showMatches: false, offline: false,
+  ideasBusy: false, ideasError: null,
 };
+
+// Signed-in people get a copy on this device once the present is open, for when there's no signal.
+// Guests don't: their PIN is what keeps a shared device from showing it.
+function keepCopy() {
+  const r = state.result;
+  if (r?.account && state.giftOpen) savedReveal.set(id, { person: state.person, result: r });
+}
 
 async function load() {
   if (!id) return set({ view: "error", error: localError("not_found") });
@@ -37,10 +47,37 @@ async function load() {
     // Signed in and already joined: go straight to the match.
     const result = await api(`events/${id}/reveal`, { method: "POST", body: { pid: mine.id } });
     set({ view: "reveal", event, person: mine, result, error: null, ...freshReveal, giftOpen: result.opened });
+    keepCopy();
   } catch (err) {
+    const copy = err.code === "network" ? savedReveal.get(id) : null;
+    if (copy) return set({ view: "reveal", person: copy.person, result: copy.result, error: null, ...freshReveal, giftOpen: true, offline: true });
     set({ view: "error", error: err });
   }
 }
+
+// While the reveal page is open, pick up new messages, hints and thank-yous every so often.
+const POLL_MS = 20_000;
+let pollSeq = 0;
+async function poll() {
+  if (state.view !== "reveal" || state.busy || document.visibilityState !== "visible") return;
+  if (!state.result.account && !state.pin) return;
+  const seq = ++pollSeq;
+  try {
+    const fresh = await api(`events/${id}/updates`, { method: "POST", body: authBody({}) });
+    // Ignore an older answer that arrives after a newer one, or one that lands mid-action.
+    if (seq !== pollSeq || state.view !== "reveal" || state.busy) return;
+    const changed = JSON.stringify(fresh) !== JSON.stringify(state.result);
+    if (changed || state.offline) {
+      set({ result: fresh, offline: false, giftOpen: state.giftOpen || fresh.opened });
+      keepCopy();
+    }
+  } catch {
+    // Offline or the name was reset: keep showing what's there.
+  }
+}
+setInterval(poll, POLL_MS);
+document.addEventListener("visibilitychange", poll);
+window.addEventListener("online", poll);
 
 function details(ev) {
   return [
@@ -59,11 +96,32 @@ function choose(p) {
   set({ person: p, view, error: null });
 }
 
+// The big reveal, once the organiser switches it on. Behind a button so nobody sees it by accident.
+function bigRevealCard(matches, you) {
+  if (!matches) return null;
+  return h("section", { class: "card big-reveal" },
+    h("h2", {}, t("reveal.heading")),
+    h("p", { class: "hint" }, t("reveal.hint")),
+    state.showMatches
+      ? h("ul", { class: "admin-list" },
+          matches.map((m) =>
+            h("li", { class: `admin-item${m.giver === you || m.receiver === you ? " mine" : ""}` },
+              h("div", {}, h("strong", {}, m.giver), " → ", h("strong", {}, m.receiver)),
+            ),
+          ),
+        )
+      : null,
+    h("button", { type: "button", class: "btn secondary", onclick: () => set({ showMatches: !state.showMatches }) },
+      t(state.showMatches ? "reveal.hide" : "reveal.show")),
+  );
+}
+
 function pickView() {
   const mine = local.get(myKey);
   const user = me();
   return [
     ...details(state.event),
+    bigRevealCard(state.event.matches, null),
     h("section", { class: "card" },
       h("h2", {}, t("event.whoAreYou")),
       h("div", { class: "names" },
@@ -146,6 +204,7 @@ async function unlock(path, pin) {
     const result = await api(`events/${id}/${path}`, { method: "POST", body: { pid: state.person.id, pin } });
     local.set(myKey, state.person.id);
     set({ busy: false, view: "reveal", result, pin: pin ?? null, ...freshReveal, giftOpen: result.opened });
+    keepCopy();
   } catch (err) {
     if (err.code === "already_claimed") {
       // Someone took this name in the meantime: refresh to find out whether by PIN or account.
@@ -257,6 +316,46 @@ function receiverWishCard(r) {
   );
 }
 
+// Gift ideas (if the organiser switched them on): a web search based on the receiver's hint. Takes a while,
+// so it has its own busy flag and the rest of the page keeps working.
+async function findIdeas() {
+  set({ ideasBusy: true, ideasError: null });
+  try {
+    const { items, at } = await api(`events/${id}/ideas`, { method: "POST", body: authBody({ lang: getLang() }) });
+    set({ ideasBusy: false, result: { ...state.result, savedIdeas: { items, at } } });
+    keepCopy();
+  } catch (err) {
+    set({ ideasBusy: false, ideasError: err });
+  }
+}
+
+function ideasCard(r) {
+  if (!r.ideas) return null;
+  const saved = r.savedIdeas;
+  return h("section", { class: "card ideas-card" },
+    h("h2", {}, t("ideas.heading", { name: r.receiver })),
+    h("p", { class: "hint" }, t("ideas.hint", { name: r.receiver, country: countryName(r.country) })),
+    !r.receiverWish ? h("p", { class: "hint" }, t("ideas.noHint", { name: r.receiver })) : null,
+    saved
+      ? h("ul", { class: "ideas" },
+          saved.items.map((i) =>
+            h("li", { class: "idea" },
+              h("a", { class: "idea-name", href: i.url, target: "_blank", rel: "noopener noreferrer nofollow" }, i.name),
+              h("div", { class: "idea-meta" }, [i.shop, i.price].filter(Boolean).join(" · ")),
+              i.why ? h("p", { class: "idea-why" }, i.why) : null,
+            ),
+          ),
+        )
+      : null,
+    saved ? h("p", { class: "hint" }, t("ideas.note", { date: formatDate(saved.at) })) : null,
+    errorBox(state.ideasError),
+    state.ideasBusy ? h("p", { class: "notice", role: "status" }, t("ideas.searching")) : null,
+    r.receiverWish && !saved
+      ? h("button", { type: "button", class: "btn secondary", disabled: state.ideasBusy, onclick: findIdeas }, t("ideas.find"))
+      : null,
+  );
+}
+
 async function setBought(bought) {
   state.result = { ...state.result, bought };
   try {
@@ -295,6 +394,7 @@ function thread(items, mine, theirLabel) {
 
 function composer(to, placeholder) {
   const ta = h("textarea", {
+    id: `msg-${to}`,
     rows: 2,
     maxlength: 500,
     placeholder,
@@ -324,6 +424,63 @@ function santaCard(r) {
     r.withSanta.length ? null : h("p", { class: "hint" }, t("msg.santaEmpty")),
     thread(r.withSanta, "recipient", t("msg.yourSanta")),
     composer("santa", t("msg.placeholderReply")),
+  );
+}
+
+async function saveThanks(text) {
+  set({ busy: true, thanksError: null, thanksSaved: false });
+  try {
+    const { myThanks } = await api(`events/${id}/thanks`, { method: "POST", body: authBody({ text }) });
+    set({ busy: false, result: { ...state.result, myThanks }, thanksDraft: null, thanksSaved: true });
+    keepCopy();
+  } catch (err) {
+    set({ busy: false, thanksError: err });
+  }
+}
+
+// After the exchange: thank your own Santa (anonymously, unless the big reveal has named them).
+function thanksCard(r) {
+  if (!r.done) return null;
+  const draft = state.thanksDraft ?? r.myThanks;
+  const textarea = h("textarea", {
+    id: "thanks",
+    maxlength: 500,
+    rows: 3,
+    placeholder: t("thanks.placeholder"),
+    "aria-label": t("thanks.placeholder"),
+    value: draft,
+    oninput: (e) => {
+      state.thanksDraft = e.target.value;
+      state.thanksSaved = false;
+    },
+  });
+  return h("section", { class: "card" },
+    h("h2", {}, r.santa ? t("thanks.headingNamed", { name: r.santa }) : t("thanks.heading")),
+    h("p", { class: "hint" }, r.santa ? t("thanks.hintNamed", { name: r.santa }) : t("thanks.hint")),
+    h("form", { onsubmit: (e) => { e.preventDefault(); saveThanks(textarea.value); } },
+      h("div", { class: "field" }, textarea),
+      errorBox(state.thanksError),
+      state.thanksSaved ? h("div", { class: "notice", role: "status" }, t("thanks.saved")) : null,
+      h("button", { type: "submit", class: "btn block", disabled: state.busy }, t("thanks.save")),
+    ),
+  );
+}
+
+// The thank-you from the person you bought for. Names them, so it lives with the other receiver cards.
+function thanksFromCard(r) {
+  if (!r.thanksFromRecipient) return null;
+  return h("section", { class: "card wish-card" },
+    h("h2", {}, t("thanks.from", { name: r.receiver })),
+    h("p", { class: "wish-text" }, ...linkify(r.thanksFromRecipient)),
+  );
+}
+
+// "Your Secret Santa was…", after the big reveal.
+function yourSantaCard(r) {
+  if (!r.santa) return null;
+  return h("section", { class: "card center your-santa" },
+    h("p", { class: "label" }, t("reveal.yourSanta")),
+    h("p", { class: "receiver" }, r.santa),
   );
 }
 
@@ -380,10 +537,21 @@ function postmarkText(r) {
 
 function revealView() {
   const r = state.result;
+  // Only the side facing up is read out, so a screen reader can't give the match away early.
+  const front = h("div", { class: "gift-face gift-front", "aria-hidden": state.giftOpen ? "true" : null },
+    h("span", { class: "bow", "aria-hidden": "true" }),
+    h("span", { class: "gift-tag" }, t("event.tapToOpen")),
+  );
+  const back = h("div", { class: "gift-face gift-back", "aria-hidden": state.giftOpen ? null : "true" },
+    h("div", { class: "stamp", "aria-hidden": "true" }, h("span", {})),
+    h("div", { class: "postmark", "aria-hidden": "true" }, postmarkText(r)),
+    h("div", { class: "label" }, t("event.youAreSanta", { name: r.you })),
+    h("div", { class: "receiver" }, r.receiver),
+    holly("holly card-holly"),
+  );
   const gift = h("button", {
     type: "button",
     class: state.giftOpen ? "gift open" : "gift",
-    "aria-label": state.giftOpen ? `${t("event.youAreSanta", { name: r.you })} ${r.receiver}` : t("event.tapToOpen"),
     onclick: () => {
       if (state.giftOpen) return;
       // Flip in place (no re-render, so the animation plays), then show their hint.
@@ -392,22 +560,12 @@ function revealView() {
       api(`events/${id}/opened`, { method: "POST", body: authBody({}) }).catch(() => {});
       gift.classList.add("open");
       app.querySelector("#receiver-section")?.removeAttribute("hidden");
-      gift.setAttribute("aria-label", `${t("event.youAreSanta", { name: r.you })} ${r.receiver}`);
+      front.setAttribute("aria-hidden", "true");
+      back.removeAttribute("aria-hidden");
+      keepCopy();
     },
   },
-    h("div", { class: "gift-inner" },
-      h("div", { class: "gift-face gift-front" },
-        h("span", { class: "bow", "aria-hidden": "true" }),
-        h("span", { class: "gift-tag" }, t("event.tapToOpen")),
-      ),
-      h("div", { class: "gift-face gift-back" },
-        h("div", { class: "stamp", "aria-hidden": "true" }, h("span", {})),
-        h("div", { class: "postmark", "aria-hidden": "true" }, postmarkText(r)),
-        h("div", { class: "label" }, t("event.youAreSanta", { name: r.you })),
-        h("div", { class: "receiver" }, r.receiver),
-        holly("holly card-holly"),
-      ),
-    ),
+    h("div", { class: "gift-inner" }, front, back),
   );
   const close = r.account
     ? h("a", { class: "btn secondary", href: "/" }, t("nav.dashboard"))
@@ -420,6 +578,7 @@ function revealView() {
         },
       }, t("event.hide"));
   return [
+    state.offline ? h("div", { class: "notice offline", role: "status" }, t("offline.banner")) : null,
     h("h1", {}, r.name),
     gift,
     h("div", { class: "card center stack" },
@@ -443,11 +602,16 @@ function revealView() {
     ),
     // Everything naming the person you drew stays hidden until the present is opened.
     h("div", { id: "receiver-section", hidden: !state.giftOpen },
+      thanksFromCard(r),
       receiverWishCard(r),
+      ideasCard(r),
       askCard(r),
     ),
+    yourSantaCard(r),
+    thanksCard(r),
     myWishCard(r),
     santaCard(r),
+    state.giftOpen ? bigRevealCard(r.matches, r.you) : null,
     linkCard(r),
     h("p", { class: "center" }, close),
   ];
@@ -467,8 +631,15 @@ function render() {
     accountClaimed: accountClaimedView,
     reveal: revealView,
   };
+  // Re-renders (e.g. a new message arriving) must not steal the cursor from someone typing.
+  const active = /** @type {HTMLInputElement | null} */ (document.activeElement);
+  const keep = active?.id && app.contains(active) ? { id: active.id, start: active.selectionStart, end: active.selectionEnd } : null;
   app.replaceChildren(...views[state.view]().filter(Boolean));
-  app.querySelector("[autofocus]")?.focus();
+  const again = keep && /** @type {HTMLInputElement | null} */ (document.getElementById(keep.id));
+  if (again) {
+    again.focus();
+    if (typeof keep.start === "number") again.setSelectionRange?.(keep.start, keep.end);
+  } else /** @type {HTMLElement | null} */ (app.querySelector("[autofocus]"))?.focus();
   document.title = state.event ? `${state.event.name} · ${t("appTitle")}` : t("appTitle");
 }
 

@@ -35,7 +35,8 @@ export async function startApp({ adminEmails = "" } = {}) {
   const port = await freePort();
   const server = spawn(process.execPath, ["dev-server.mjs"], {
     cwd: root,
-    env: { ...process.env, PORT: String(port), ADMIN_EMAILS: adminEmails },
+    // Canned gift ideas, so the tests never call the real search.
+    env: { ...process.env, PORT: String(port), ADMIN_EMAILS: adminEmails, IDEAS_FAKE: "1", ANTHROPIC_API_KEY: "" },
     stdio: ["ignore", "pipe", "inherit"],
   });
   await new Promise((resolve, reject) => {

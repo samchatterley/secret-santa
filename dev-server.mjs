@@ -4,11 +4,14 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { createApi, memoryAdapter } from "./lib/api.mjs";
+import { createIdeaFinder, fakeIdeaFinder } from "./lib/ideas.mjs";
 
 const PORT = Number(process.env.PORT) || 8888;
 const PUBLIC = join(import.meta.dirname, "public");
 // e.g. ADMIN_EMAILS=you@example.com npm run dev
-const api = createApi(memoryAdapter(), { adminEmails: (process.env.ADMIN_EMAILS ?? "").split(",") });
+// Gift ideas: IDEAS_FAKE=1 for canned ones (no key needed), or a real search with ANTHROPIC_API_KEY set.
+const findIdeas = process.env.IDEAS_FAKE ? fakeIdeaFinder() : process.env.ANTHROPIC_API_KEY ? createIdeaFinder() : null;
+const api = createApi(memoryAdapter(), { adminEmails: (process.env.ADMIN_EMAILS ?? "").split(","), findIdeas });
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2",
   ".png": "image/png", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 
@@ -21,7 +24,7 @@ createServer(async (req, res) => {
     const response = await api(
       new Request(url, {
         method: req.method,
-        headers: req.headers,
+        headers: /** @type {Record<string, string>} */ (req.headers),
         body: ["GET", "HEAD"].includes(req.method) ? undefined : Buffer.concat(chunks),
       }),
     );

@@ -2,7 +2,7 @@
 import { t, h, initPage, onLangChange } from "./app.js";
 
 const app = document.getElementById("app");
-const sections = ["store", "see", "cookie", "delete", "host"];
+const sections = ["store", "see", "cookie", "offline", "ideas", "delete", "host"];
 
 function render() {
   app.replaceChildren(

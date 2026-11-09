@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createApi, memoryAdapter, MAX_FAILED_PINS, MAX_FAILED_LOGINS } from "../lib/api.mjs";
+import { IdeasError } from "../lib/ideas.mjs";
 
 // One shared server; each browser() keeps its own session cookie.
 function server(options) {
@@ -49,7 +50,7 @@ async function setup(eventBody = newEvent) {
 test("signup, login, logout and session cookie", async () => {
   const { browser } = server();
   const b = browser();
-  assert.deepEqual((await b("GET", "me")).body, { user: null });
+  assert.deepEqual((await b("GET", "me")).body, { user: null, features: { ideas: false } });
 
   const res = await b("POST", "auth/signup", { name: "Sam", email: " Sam@Example.com ", password: "correct horse" });
   assert.equal(res.status, 201);
@@ -571,4 +572,205 @@ test("site admin backup and restore", async () => {
   const other = browser();
   await other.signup("Olivia");
   assert.equal((await other("GET", "site-admin/export")).status, 403);
+});
+
+// ---------- after the exchange ----------
+
+async function joinAll(eventBody) {
+  const s = await setup(eventBody);
+  const b = {}, r = {};
+  for (const p of s.people) {
+    b[p.id] = s.browser();
+    r[p.id] = (await b[p.id]("POST", `events/${s.id}/claim`, { pid: p.id, pin: "1234" })).body;
+  }
+  const call = (pid, path, extra = {}) => b[pid]("POST", `events/${s.id}/${path}`, { pid, pin: "1234", ...extra });
+  return { ...s, b, r, call };
+}
+
+test("big reveal: hidden until the organiser switches it on, and off again after a redraw", async () => {
+  const { organiser, browser, id, people, r, call } = await joinAll({ ...newEvent, exclusions: [] });
+  const stranger = browser();
+  assert.equal((await stranger("GET", `events/${id}`)).body.matches, null);
+  const before = (await call(people[0].id, "updates")).body;
+  assert.equal(before.santa, null);
+  assert.equal(before.bigReveal, false);
+
+  // Only the organiser can switch it on.
+  assert.equal((await stranger("POST", `events/${id}/admin/big-reveal`, { on: true })).status, 401);
+  assert.equal((await organiser("POST", `events/${id}/admin/big-reveal`, { on: true })).status, 200);
+
+  const matches = (await stranger("GET", `events/${id}`)).body.matches;
+  assert.equal(matches.length, 4);
+  for (const p of people) assert.equal(matches.find((m) => m.giver === p.name).receiver, r[p.id].receiver);
+  const santaOfFirst = people.find((p) => r[p.id].receiver === people[0].name);
+  assert.equal((await call(people[0].id, "updates")).body.santa, santaOfFirst.name);
+  assert.equal((await organiser("GET", `events/${id}/admin`)).body.bigReveal, true);
+
+  await new Promise((res) => setTimeout(res, 5));
+  await organiser("POST", `events/${id}/admin/redraw`, {});
+  assert.equal((await stranger("GET", `events/${id}`)).body.matches, null);
+});
+
+test("thank-yous: only after the exchange, seen by your Santa, never naming them", async () => {
+  const { organiser, id, people, r, call } = await joinAll({ ...newEvent, date: "2099-12-24", exclusions: [] });
+  const recipient = people[1];
+  const santa = people.find((p) => r[p.id].receiver === recipient.name);
+  assert.equal((await call(recipient.id, "thanks", { text: "Thank you!" })).body.error, "too_early");
+
+  // Moving the date into the past ends the exchange.
+  const status = (await organiser("GET", `events/${id}/admin`)).body;
+  const edit = { name: status.name, budget: status.budget, currency: status.currency, date: "2025-12-24", message: "",
+    participants: status.participants.map((p) => ({ id: p.id, name: p.name })), exclusions: [] };
+  assert.equal((await organiser("POST", `events/${id}/admin/edit`, edit)).status, 200);
+
+  assert.equal((await call(recipient.id, "thanks", { text: "x".repeat(501) })).body.error, "message_too_long");
+  assert.equal((await call(recipient.id, "thanks", { text: "  Thank you, I love it!  " })).body.myThanks, "Thank you, I love it!");
+  const santaView = (await call(santa.id, "updates")).body;
+  assert.equal(santaView.done, true);
+  assert.equal(santaView.thanksFromRecipient, "Thank you, I love it!");
+  const recipientView = (await call(recipient.id, "updates")).body;
+  assert.equal(recipientView.myThanks, "Thank you, I love it!");
+  assert.equal(recipientView.santa, null); // still anonymous without the big reveal
+  // Their Santa's name only appears if it's also the person they're buying for.
+  assert.equal(JSON.stringify(recipientView).includes(`"${santa.name}"`), recipientView.receiver === santa.name);
+
+  // Empty text takes it back.
+  await call(recipient.id, "thanks", { text: "" });
+  assert.equal((await call(santa.id, "updates")).body.thanksFromRecipient, "");
+});
+
+test("updates needs the PIN and doesn't count as a fresh look", async () => {
+  const { organiser, id, people, call, b } = await joinAll(newEvent);
+  const p = people[0];
+  const seen = (await organiser("GET", `events/${id}/admin`)).body.participants[0].lastRevealAt;
+  await new Promise((res) => setTimeout(res, 5));
+  assert.equal((await b[p.id]("POST", `events/${id}/updates`, { pid: p.id, pin: "9999" })).status, 401);
+  assert.equal((await call(p.id, "updates")).status, 200);
+  assert.equal((await organiser("GET", `events/${id}/admin`)).body.participants[0].lastRevealAt, seen);
+});
+
+test("dashboard: past Secret Santas say who you bought for, and your Santa after the reveal", async () => {
+  const { browser } = server();
+  const org = browser();
+  await org.signup("Olivia");
+  const past = (await org("POST", "events", { name: "Christmas 2025", date: "2025-12-24", participants: ["Olivia", "Ben", "Clara"] })).body.id;
+  const soon = (await org("POST", "events", { name: "Christmas 2099", date: "2099-12-24", participants: ["Olivia", "Ben", "Clara"] })).body.id;
+  for (const id of [past, soon]) {
+    const pid = (await org("GET", `events/${id}`)).body.participants[0].id;
+    await org("POST", `events/${id}/claim`, { pid });
+  }
+  let events = (await org("GET", "me")).body.events;
+  assert.deepEqual(events.map((e) => [e.name, e.past]), [["Christmas 2099", false], ["Christmas 2025", true]]);
+  assert.equal(events[0].gaveTo, null); // no spoilers before the exchange
+  assert.ok(["Ben", "Clara"].includes(events[1].gaveTo));
+  assert.equal(events[1].gotFrom, null);
+
+  await org("POST", `events/${past}/admin/big-reveal`, { on: true });
+  events = (await org("GET", "me")).body.events;
+  assert.ok(["Ben", "Clara"].includes(events[1].gotFrom));
+});
+
+// ---------- gift ideas ----------
+
+test("gift ideas: opt-in, only for your own match, cached, limited, and never sent names", async () => {
+  const calls = [];
+  const findIdeas = async (input) => {
+    calls.push(input);
+    return [{ name: "Gloves", shop: "Jumbo", url: "https://www.jumbo.ch/p/1", price: "CHF 20", why: "Garden" }];
+  };
+  const api = createApi(memoryAdapter(), { findIdeas, ideasMonthlyCap: 100 });
+  const browser = () => {
+    let cookie = "";
+    return async (method, path, body) => {
+      const headers = { "content-type": "application/json", ...(cookie && { cookie }) };
+      const res = await api(new Request(`https://test.example/api/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined }));
+      const set = res.headers.get("set-cookie");
+      if (set) cookie = set.split(";")[0];
+      return { status: res.status, body: await res.json() };
+    };
+  };
+  const org = browser();
+  await org("POST", "auth/signup", { name: "Olivia", email: "olivia@example.com", password: "correct horse" });
+  assert.equal((await org("GET", "me")).body.features.ideas, true);
+  const base = { name: "Ideas", budget: 40, currency: "CHF", participants: ["Anna", "Ben", "Clara"] };
+  const off = (await org("POST", "events", base)).body.id;
+  const on = (await org("POST", "events", { ...base, ideas: true })).body.id;
+  assert.equal((await org("POST", "events", { ...base, country: "XX" })).body.error, "invalid_country");
+
+  const join = async (id) => {
+    const people = (await org("GET", `events/${id}`)).body.participants;
+    const b = {}, r = {};
+    for (const p of people) {
+      b[p.name] = browser();
+      r[p.name] = (await b[p.name]("POST", `events/${id}/claim`, { pid: p.id, pin: "1234" })).body;
+    }
+    return { people, b, r };
+  };
+
+  const o = await join(off);
+  assert.equal((await o.b.Anna("POST", `events/${off}/ideas`, { pid: o.r.Anna.pid, pin: "1234" })).body.error, "ideas_off");
+
+  const { b, r } = await join(on);
+  assert.equal(r.Anna.ideas, true);
+  assert.equal(r.Anna.country, "CH"); // guessed from CHF
+  const santa = "Anna";
+  const receiver = r.Anna.receiver;
+  const ask = () => b[santa]("POST", `events/${on}/ideas`, { pid: r[santa].pid, pin: "1234", lang: "de" });
+  assert.equal((await ask()).body.error, "no_hint");
+  await b[receiver]("POST", `events/${on}/wish`, { pid: r[receiver].pid, pin: "1234", wish: "Anything for the garden" });
+  assert.equal((await b[santa]("POST", `events/${on}/ideas`, { pid: r[santa].pid, pin: "0000" })).status, 401);
+
+  const first = await ask();
+  assert.equal(first.status, 200);
+  assert.equal(first.body.cached, false);
+  assert.equal(first.body.items[0].name, "Gloves");
+  assert.deepEqual(calls[0], { hint: "Anything for the garden", budget: 40, currency: "CHF", country: "CH", lang: "de" });
+  assert.equal(JSON.stringify(calls).includes(receiver), false);
+
+  // Asking again is free; the saved ideas also come with the reveal page.
+  assert.equal((await ask()).body.cached, true);
+  assert.equal(calls.length, 1);
+  const page = (await b[santa]("POST", `events/${on}/updates`, { pid: r[santa].pid, pin: "1234" })).body;
+  assert.equal(page.savedIdeas.items.length, 1);
+
+  // A new hint means a new search, up to 3 a day.
+  for (const n of [2, 3]) {
+    await b[receiver]("POST", `events/${on}/wish`, { pid: r[receiver].pid, pin: "1234", wish: `Garden thing ${n}` });
+    assert.equal((await ask()).status, 200);
+  }
+  await b[receiver]("POST", `events/${on}/wish`, { pid: r[receiver].pid, pin: "1234", wish: "Garden thing 4" });
+  assert.equal((await ask()).body.error, "ideas_limit");
+  assert.equal(calls.length, 3);
+});
+
+test("gift ideas: unavailable without a search set up, and failures don't leak", async () => {
+  const { browser, organiser } = await (async () => {
+    const s = server();
+    const organiser = s.browser();
+    await organiser.signup("Olivia");
+    return { browser: s.browser, organiser };
+  })();
+  const id = (await organiser("POST", "events", { ...newEvent, ideas: true, exclusions: [] })).body.id;
+  const people = (await organiser("GET", `events/${id}`)).body.participants;
+  const b = browser();
+  await b("POST", `events/${id}/claim`, { pid: people[0].id, pin: "1234" });
+  assert.equal((await b("POST", `events/${id}/ideas`, { pid: people[0].id, pin: "1234" })).body.error, "ideas_unavailable");
+
+  // A failed search reports a reason, not the error itself.
+  const failing = createApi(memoryAdapter(), { findIdeas: async () => { throw new IdeasError("ideas_timeout"); } });
+  const call = async (api, cookie, method, path, body) => {
+    const res = await api(new Request(`https://test.example/api/${path}`, { method, headers: { "content-type": "application/json", ...(cookie.v && { cookie: cookie.v }) }, body: body ? JSON.stringify(body) : undefined }));
+    const set = res.headers.get("set-cookie");
+    if (set) cookie.v = set.split(";")[0];
+    return { status: res.status, body: await res.json() };
+  };
+  const c = { v: "" };
+  await call(failing, c, "POST", "auth/signup", { name: "O", email: "o@example.com", password: "correct horse" });
+  const fid = (await call(failing, c, "POST", "events", { name: "F", ideas: true, participants: ["A", "B", "C"] })).body.id;
+  const fp = (await call(failing, c, "GET", `events/${fid}`)).body.participants;
+  const g = {};
+  for (const p of fp) { g[p.name] = { v: "" }; await call(failing, g[p.name], "POST", `events/${fid}/claim`, { pid: p.id, pin: "1234" }); }
+  for (const p of fp) await call(failing, g[p.name], "POST", `events/${fid}/wish`, { pid: p.id, pin: "1234", wish: "Socks" });
+  const res = await call(failing, g.A, "POST", `events/${fid}/ideas`, { pid: fp[0].id, pin: "1234" });
+  assert.deepEqual([res.status, res.body], [502, { error: "ideas_timeout" }]);
 });
