@@ -141,7 +141,7 @@ function drawCard() {
             h("li", { class: "admin-item" },
               h("div", {},
                 h("strong", {}, m.giver), " → ", h("strong", {}, m.receiver),
-                h("div", { class: "status" }, m.hint ? h("span", { class: "handwritten" }, ...linkify(m.hint)) : t("admin.noHint", { name: m.giver })),
+                h("div", { class: "status" }, m.hint ? h("span", { class: "handwritten" }, ...linkify(m.hint)) : t("admin.noHint", { name: m.receiver })),
               ),
             ),
           ),

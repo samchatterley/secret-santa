@@ -366,7 +366,9 @@ test("site admin sees every event and account, and the full draw", async () => {
   assert.equal(status.body.owner.email, "olivia@example.com");
   const draw = await boss("GET", `events/${id}/admin/draw`);
   assert.equal(draw.body.matches.length, 4);
-  assert.equal(draw.body.matches.find((m) => m.giver === "Anna").hint, "Socks");
+  // The hint belongs to the receiver, so it shows next to whoever is buying for Anna.
+  assert.equal(draw.body.matches.find((m) => m.receiver === "Anna").hint, "Socks");
+  assert.equal(draw.body.matches.find((m) => m.giver === "Anna").hint, "");
   const receivers = draw.body.matches.map((m) => m.receiver).sort();
   assert.deepEqual(receivers, ["Anna", "Ben", "Clara", "Dario"]);
 
