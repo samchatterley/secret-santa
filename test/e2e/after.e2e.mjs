@@ -162,13 +162,14 @@ test("gift ideas: switched on by the organiser, found from the hint (canned sear
 
   const santa = pages[santaOf("Wim")];
   await nudge(santa);
-  await waitText(santa, "Gift ideas for Wim");
-  await click(santa, "Find gift ideas");
+  await waitText(santa, "Stuck on what to get Wim?");
+  await click(santa, "Send the elves shopping");
   await waitText(santa, "Gardening gloves");
   const link = await santa.$eval(".idea-name", (a) => [a.href, a.rel]);
   assert.match(link[0], /^https:\/\/www\.jumbo\.ch\//);
   assert.match(link[1], /noopener/);
-  assert.ok(await hasText(santa, "Check the price on the shop's site"));
+  assert.ok(await hasText(santa, "Found by the elves (well, an AI)"));
+  assert.ok(await hasText(santa, "the shops in Switzerland"));
 });
 
 test("no script errors on any page", () => {

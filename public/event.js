@@ -1,6 +1,6 @@
 import {
   t, h, api, errorText, ApiError, initPage, onLangChange, formatDate, formatBudget, local, eventIdFromPath, loginUrl, metaChips, getLang, holly, linkify, downloadCalendar,
-  savedReveal, countryName,
+  savedReveal, countryInSentence,
 } from "./app.js";
 
 const app = document.getElementById("app");
@@ -334,7 +334,7 @@ function ideasCard(r) {
   const saved = r.savedIdeas;
   return h("section", { class: "card ideas-card" },
     h("h2", {}, t("ideas.heading", { name: r.receiver })),
-    h("p", { class: "hint" }, t("ideas.hint", { name: r.receiver, country: countryName(r.country) })),
+    h("p", { class: "hint" }, t("ideas.hint", { name: r.receiver, country: countryInSentence(r.country) })),
     !r.receiverWish ? h("p", { class: "hint" }, t("ideas.noHint", { name: r.receiver })) : null,
     saved
       ? h("ul", { class: "ideas" },

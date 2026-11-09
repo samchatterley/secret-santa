@@ -64,7 +64,7 @@ try {
   await org.waitForSelector(".gift");
   await org.click(".gift");
   await sleep(200);
-  await click(org, "Find gift ideas");
+  await click(org, "Send the elves shopping");
   await org.waitForSelector(".idea");
   await audit(org, "reveal", `${base}${path}`);
 
